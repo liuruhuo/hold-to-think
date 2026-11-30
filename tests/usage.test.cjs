@@ -73,3 +73,41 @@ test('concurrent tab sends are serialized and store only minute buckets', async 
   assert.equal(receive({type:'htt-sent'},{...sender,url:'https://elsewhere.test/'},()=>{}),undefined);
   assert.deepEqual(Object.keys(stored),[usage.activityKey]);
 });
+
+const pageReader = require('../extension/usage-page.js');
+test('official percentages have an explicit direction, including zero, decimals and full usage', () => {
+  for (const [text, value] of [['84% remaining',84],['已用: 15.5%',84.5],['100% used',0],['剩余 0%',0],['剩餘 80%',80],['22% left · 78% used',22],['90% left · 7% used',null],['1000% used',null],['-4% remaining',null],['Credits 65%',null]]) {
+    assert.equal(pageReader.percent(text),value,text);
+  }
+});
+test('official reset timestamps support local dates, clock-only session resets and countdowns', () => {
+  const now = +new Date(2026,11,31,23,0,0);
+  const tomorrow = +new Date(2027,0,1,1,30,0);
+  for (const time of ['Resets 1:30 AM','明天 凌晨1:30 重置','重置时间：1月1日 01:30','Resets Jan 1, 2027 at 1:30 AM','Resets 2027/01/01 01:30','2027-01-01T01:30:00']) {
+    assert.equal(pageReader.resetTime(time,now,'session')?.reset,tomorrow,time);
+  }
+  assert.equal(pageReader.resetTime('Resets 01/01/2027, 1:30:00 AM',now,'session','en-US')?.reset,tomorrow);
+  assert.equal(pageReader.resetTime('Resets 1:30 AM',now,'week'),null);
+  assert.equal(pageReader.resetTime('Restarts soon',now,'week'),null);
+  assert.equal(pageReader.resetTime('于 2 小时 30 分钟后重置',now,'session').reset,tomorrow);
+  assert.equal(pageReader.resetTime('Resets in 2h 30m',now,'session').resolution,usage.minute);
+});
+test('official reads preserve anchors across rounded countdowns and reject late arrivals', () => {
+  const sample = (left, end) => ({left,reset:end,resolution:usage.minute});
+  const baseline = usage.fromPage(null,sample(80,reset),at,'session');
+  const next = usage.fromPage(baseline,sample(70,reset+12000),at+usage.hour,'session');
+  assert.equal(next.last.reset,reset);
+  assert.equal(next.anchor.at,at);
+  assert.equal(usage.project(next,at+2*usage.hour).left,60);
+  assert.equal(usage.budgetHint({[usage.keys.session]:next},at+2*usage.hour),'短期官网上次剩余 70%');
+  assert.equal(usage.fromPage(next,sample(90,reset),at+1,'session'),null);
+  assert.equal(usage.fromPage(next,sample(100,reset-usage.week),at+usage.hour,'session'),null);
+  assert.equal(usage.fromPage(next,sample(70,null),at+usage.hour,'session'),null);
+});
+test('a standalone official balance stays a dated reading without a reset forecast', () => {
+  const raw = usage.fromPage(null,{left:100,reset:null,resolution:0},at,'week');
+  assert.equal(usage.project(raw,at+usage.hour).state,'balance');
+  assert.equal(usage.budgetHint({[usage.keys.week]:raw},at+usage.week),'');
+  const complete = usage.fromPage(raw,{left:80,reset:reset+usage.hour,resolution:0},at+usage.hour,'week');
+  assert.equal(usage.project(complete,at+usage.hour).state,'recorded');
+});

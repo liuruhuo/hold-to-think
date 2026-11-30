@@ -92,7 +92,8 @@ final class SettingsController: NSObject, NSApplicationDelegate, WKScriptMessage
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         if navigationAction.navigationType == .linkActivated,
            let url = navigationAction.request.url,
-           url.absoluteString == "https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-usage-limits" {
+           ["https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-usage-limits",
+            "https://chatgpt.com/codex/settings/usage"].contains(url.absoluteString) {
             decisionHandler(.cancel)
             NSWorkspace.shared.open(url)
             return

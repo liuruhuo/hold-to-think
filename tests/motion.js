@@ -29,6 +29,21 @@
   }
   const state = () => $('#power-popover').dataset.state;
   const checks = [
+    ['Automatic sync displays the official balance, timestamps and partial readings', async () => {
+      const usage=win.HoldToThinkUsage, storage=win.chrome.storage.local;
+      const card=$('#usage-windows section'), now=Date.now(), key=usage.keys.session;
+      const reset=now+2*usage.hour;
+      try {
+        const first=usage.fromPage(null,{left:80,reset,resolution:0},now-2*usage.hour,'session');
+        const second=usage.fromPage(first,{left:60,reset,resolution:0},now-usage.hour,'session');
+        await storage.set({[key]:second}); await wait(10);
+        assert(card.querySelector('.usage-value').textContent==='官网剩余 60%' && card.querySelector('progress').value===60,'Forecast overwrote the actual balance');
+        assert(card.querySelector('.usage-forecast').textContent.includes('自动同步于'),'Missing sync timestamp');
+        const partial=usage.fromPage(second,{left:40,reset:null,resolution:0},now,'session');
+        await storage.set({[key]:partial}); await wait(10);
+        assert(card.querySelector('.usage-value').textContent==='官网剩余 40%' && card.querySelector('.usage-reset').textContent.includes('未显示'),'A partial reading invented a reset');
+      } finally { await storage.remove(key); }
+    }],
     ['Calibrating one window shows its forecast, handles resets and leaves the other window alone', async () => {
       const usage = win.HoldToThinkUsage;
       const session = $('#usage-windows section'), weekly = session.nextElementSibling;
@@ -37,16 +52,16 @@
       const baseline = usage.record(null, 80, reset, now - 30 * usage.minute);
       const value = () => session.querySelector('.usage-value').textContent;
       try {
-        assert(value() === '待校准' && session.querySelector('progress').hidden, 'Empty window showed a balance');
+        assert(value() === '等待用量读数' && session.querySelector('progress').hidden, 'Empty window showed a balance');
         await stored.set({[usage.keys.session]:baseline}); await wait(10);
         assert(value() === '上次剩余 80%', 'Recorded balance was not labeled');
         session.querySelector('button').click();
         assert($('#usage-dialog').open && $('#usage-reset').value && !$('#usage-left').value, 'Dialog reused the old balance as new');
         $('#usage-left').value = '60'; $('#usage-save').click(); await wait(10);
         assert(!$('#usage-dialog').open && value() === '预计剩余 60%' && !session.querySelector('progress').hidden, 'Calibration failed to render a forecast');
-        assert(weekly.querySelector('.usage-value').textContent === '待校准','Short window modified weekly balance');
+        assert(weekly.querySelector('.usage-value').textContent === '等待用量读数','Short window modified weekly balance');
         session.querySelector('button').click(); $('#usage-clear').click(); await wait(10);
-        assert(value() === '待校准', 'Clearing did not remove the reading');
+        assert(value() === '等待用量读数', 'Clearing did not remove the reading');
         await stored.set({[usage.keys.week]:usage.record(null,42,now-1000,now-60000)}); await wait(10);
         assert(weekly.querySelector('.usage-value').textContent === '已到重置时间', 'Expired data still appeared current');
       } finally { if ($('#usage-dialog').open) $('#usage-dialog').close(); await stored.remove(usage.keys.session); await stored.remove(usage.keys.week); }

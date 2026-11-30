@@ -94,7 +94,8 @@ main { max-width:1160px; margin:0 auto; padding:65px 36px 40px; } .page-heading 
 .usage-card { padding:20px 26px; margin-bottom:20px; }
 #preview-cost { margin-top:12px; text-align:center; font-size:11px; color:var(--muted); }
 .usage-heading,.usage-row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.usage-heading>span,.usage-guide,.usage-activity,.usage-reset { font-size:11px; color:var(--muted); }
+.usage-heading .usage-link { font-size:12px; text-decoration:underline; text-underline-offset:3px; }
+.usage-guide,.usage-activity,.usage-reset { font-size:11px; color:var(--muted); }
 .usage-windows { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:28px; margin:16px 0 12px; }
 .usage-window+.usage-window { padding-left:28px; border-left:1px solid var(--line); }
 .usage-value { margin:5px 0; font-size:19px; font-weight:600; font-variant-numeric:tabular-nums; }

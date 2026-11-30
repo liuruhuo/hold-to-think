@@ -1,0 +1,59 @@
+<!doctype html><html lang="en-US"><meta charset="utf-8"><title>Usage dashboard reader checks</title>
+<script src="/usage.js"></script><script>window.module = {};</script><script src="/usage-page.js"></script>
+<button id="run">Run usage checks</button><div id="result" role="status"></div><main></main>
+<script>
+const reader = module.exports;
+const now = +new Date(2026,10,30,11);
+const href = path => new URL(path,'https://chatgpt.com');
+const main = document.querySelector('main');
+const card = (name,left,reset) => '<section><h3>'+name+'</h3><div>'+left+'</div><p>'+reset+'</p></section>';
+function scan() { return reader.read(reader.panel(document,href('/codex/settings/usage')),now); }
+function check(condition,message) { if (!condition) throw Error(message); }
+const cases = [
+  ['Recognizes separate cards, split captions, a machine timestamp and Chinese countdown',() => {
+    main.innerHTML = card('5 hour usage limit','<span>75%</span> <span>remaining</span>','Resets <time datetime="2026-11-30T12:00:00">at noon</time>') +
+      card('每周使用限额','已使用 12.5%','将于 2 天 3 小时后重置') + card('Weekly code review limit','50% left','Resets in 2h');
+    const data=scan();
+    check(data.session.left===75 && data.session.reset===now+3600000,'Session balance/reset');
+    check(data.week.left===87.5 && data.week.reset===now+51*3600000,'Weekly balance/reset');
+  }],
+  ['Missing weekly reset yields percentage only; hidden, credit and ambiguous cards do not overwrite',() => {
+    main.innerHTML = '<section hidden><h2>5-hour limit</h2><p>70% left</p></section>' +
+      card('Weekly usage limit','87% left','') + card('Credits','14% remaining','Resets in 1h');
+    const data=scan();
+    check(!data.session && data.week.left===87 && data.week.reset===null,'Read an unrelated reset');
+    main.insertAdjacentHTML('beforeend',card('Weekly usage limit','2% remaining','Resets in 3h'));
+    check(!scan().week,'Ambiguous duplicate accepted');
+    main.innerHTML='<div><div><p>Weekly limit</p><b>72% left</b></div><div><p>Credits</p><b>72% left</b><p>Resets in 4h</p></div></div>';
+    check(scan().week.reset===null,'Borrowed a neighboring non-quota reset');
+    main.innerHTML=card('Weekly limit','72% left','Last updated <time datetime="2026-12-01T12:00:00">Tuesday</time></p><p>Resets in 2 hours');
+    check(scan().week.reset===now+7200000,'Used the unrelated update timestamp');
+  }],
+  ['Recognizes accessible progress and inline text on ordinary card layouts',() => {
+    main.innerHTML='<div><p><span>5-hour limit</span></p><div role="progressbar" aria-label="Used" aria-valuenow="40" aria-valuemax="100"></div><p>Resets 12:30 PM</p></div>';
+    check(scan().session.left===60 && scan().session.reset===now+90*60000,'Accessible progress or local clock');
+  }],
+  ['Only official dashboard and settings dialogs are eligible; conversation content is excluded',() => {
+    main.innerHTML='<article data-message-author-role="assistant">'+card('Weekly limit','3% left','Resets in 2d')+'</article>';
+    check(!reader.panel(document,href('/c/ordinary')),'Conversation is a usage panel');
+    check(!reader.panel(document,new URL('https://example.org/settings/usage')),'Foreign host');
+    check(!scan().week,'Read a chat transcript');
+    main.insertAdjacentHTML('afterend','<div role="dialog" aria-label="Settings"><h2>用量</h2>'+card('每周限额','剩余 45%','重置时间：12月1日 12:30')+'</div>');
+    const dialog=document.querySelector('[role="dialog"]');
+    try {
+      const scope=reader.panel(document,href('/c/ordinary'));
+      check(scope===dialog && reader.read(scope,now).week.left===45,'Settings modal on unchanged URL');
+    } finally { dialog.remove(); }
+  }],
+];
+document.querySelector('#run').onclick=() => {
+  const result=document.querySelector('#result');result.replaceChildren();let passed=0;
+  for(const [name,run] of cases){
+    const line=document.createElement('div');
+    try{run();passed++;line.textContent='PASS · '+name;}catch(error){line.textContent='FAIL · '+name+' · '+error.message;}
+    result.append(line);
+  }
+  main.replaceChildren();
+  const total=document.createElement('strong');total.textContent=passed+'/'+cases.length+' passed';result.append(total);
+};
+</script></html>

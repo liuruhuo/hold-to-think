@@ -30,24 +30,29 @@
   function render() {
     const now = Date.now();
     for (const [id, card] of Object.entries(cards)) {
-      const budget = usage.project(values[usage.keys[id]], now);
-      const active = budget.state === 'estimated' || budget.state === 'recorded';
+      const reading = values[usage.keys[id]];
+      const budget = usage.project(reading, now);
+      const official = reading?.source === 'page';
+      const active = budget.left !== undefined;
       const estimated = budget.state === 'estimated';
       card.meter.hidden = !active;
       if (active) {
-        card.meter.value = budget.left;
-        const percent = estimated ? Math.round(budget.left) : budget.left;
-        card.value.textContent = (estimated ? '预计剩余 ' : '上次剩余 ') + percent + '%';
-        card.reset.textContent = duration(budget.last.reset - now) + '后重置 · ' + dateFormat.format(budget.last.reset);
+        card.meter.value = official ? budget.last.left : budget.left;
+        const percent = official ? budget.last.left : estimated ? Math.round(budget.left) : budget.left;
+        card.value.textContent = (official ? '官网剩余 ' : estimated ? '预计剩余 ' : '上次剩余 ') + percent + '%';
+        card.reset.textContent = budget.last.reset === null ? '页面未显示可识别的重置时间' :
+          (reading.approximate ? '约 ' : '') + duration(budget.last.reset - now) + '后重置 · ' + dateFormat.format(budget.last.reset);
         card.value.title = '上次记录 ' + dateFormat.format(budget.last.at) + '，剩余 ' + budget.last.left + '%';
         card.forecast.textContent = estimated
           ? (budget.emptyAt >= budget.last.reset ? '按当前速度，可用到重置' : budget.emptyAt <= now ? '按上次速度，额度可能已用尽' : '按当前速度，约 ' + duration(budget.emptyAt - now) + '后用尽')
-          : '记录于 ' + dateFormat.format(budget.last.at);
-        if (estimated) card.forecast.textContent += ' · 上次读数 ' + budget.last.left + '%（' + dateFormat.format(budget.last.at) + '）';
+          : '';
+        const stamp = (official ? '自动同步于 ' : '记录于 ') + dateFormat.format(budget.last.at);
+        card.forecast.textContent += (estimated ? ' · ' : '') + stamp;
+        if (estimated && !official) card.forecast.textContent += '（剩余 ' + budget.last.left + '%）';
       } else {
         card.value.removeAttribute('title');
-        card.value.textContent = budget.state === 'expired' ? '已到重置时间' : '待校准';
-        card.reset.textContent = budget.state === 'expired' ? '填入新周期的剩余比例。' : '填入官方读数后显示剩余额度。';
+        card.value.textContent = budget.state === 'expired' ? '已到重置时间' : local ? '等待用量读数' : '待校准';
+        card.reset.textContent = local ? '打开 ChatGPT 用量页即可同步，也可手动校准。' : '填入官方读数后显示剩余额度。';
         card.forecast.textContent = '';
       }
       const short = id === 'session';
@@ -110,6 +115,7 @@
     cards[id] = {meter, value:node.querySelector('.usage-value'), reset:node.querySelector('.usage-reset'), forecast:node.querySelector('.usage-forecast'), activity:node.querySelector('.usage-activity')};
     $('usage-windows').append(node);
   }
+  if (local) document.querySelector('.usage-card .usage-guide').textContent = '打开 ChatGPT「设置 → 用量」或官方用量页后自动读取。两次读数相隔至少 5 分钟且额度下降后，会显示用量预测。';
   $('usage-form').onsubmit = event => { event.preventDefault(); save(false); };
   $('usage-clear').onclick = () => save(true);
   $('usage-cancel').onclick = () => dialog.close();

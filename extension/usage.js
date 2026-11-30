@@ -26,6 +26,9 @@
 
   function project(record, now = Date.now()) {
     const last = record?.last;
+    if (record?.source === 'page' && last?.reset === null && Number.isFinite(last.left) && last.left >= 0 && last.left <= 100 && Number.isSafeInteger(last.at) && last.at <= now) {
+      return {state:'balance', last, left:last.left};
+    }
     if (!validReading(last) || last.at > now) return {state:'empty'};
     if (now >= last.reset) return {state:'expired', last};
     const anchor = record.anchor;
@@ -39,12 +42,33 @@
   function budgetHint(records, now = Date.now()) {
     let lowest;
     for (const [id,key] of Object.entries(keys)) {
-      const budget = project(records[key], now);
-      if (budget.left !== undefined && (!lowest || budget.left < lowest.left)) lowest = {...budget, id};
+      const reading = records[key];
+      const budget = project(reading, now);
+      const official = reading?.source === 'page';
+      if (budget.state === 'balance' && now-budget.last.at >= (id === 'week' ? week : 5*hour)) continue;
+      const left = official && budget.left !== undefined ? budget.last.left : budget.left;
+      if (left !== undefined && (!lowest || left < lowest.left)) lowest = {...budget, left, official, id};
     }
     if (!lowest) return '';
     const period = lowest.id === 'session' ? '短期' : '每周';
-    return period + (lowest.state === 'estimated' ? '预计剩余 ' : '上次剩余 ') + Math.round(lowest.left) + '%';
+    return period + (lowest.official ? '官网上次剩余 ' : lowest.state === 'estimated' ? '预计剩余 ' : '上次剩余 ') + Math.round(lowest.left) + '%';
+  }
+
+  function fromPage(previous, sample, at, id) {
+    if (!sample || !Object.hasOwn(keys,id) || !Number.isSafeInteger(at) || at < (previous?.last?.at ?? 0)) return null;
+    const {left, resolution} = sample;
+    if (!Number.isFinite(left) || left < 0 || left > 100 || ![0,1000,minute,hour,24*hour].includes(resolution)) return null;
+    let reset = sample.reset;
+    if (reset === null) {
+      // A still-loading card must not discard a complete, current reading.
+      if (previous?.last?.reset > at && previous.last.left === left) return null;
+      return {source:'page',last:{left,reset:null,at}};
+    }
+    if (!Number.isSafeInteger(reset) || reset <= at || reset-at > (id === 'week' ? 8*24*hour : 6*hour)) return null;
+    // Countdown labels are rounded by the host. Keep one reset timestamp for
+    // the same window so a one-minute display change doesn't erase the trend.
+    if (resolution > 0 && previous?.last?.reset > at && Math.abs(previous.last.reset-reset) <= resolution && left <= previous.last.left) reset = previous.last.reset;
+    return {...record(previous,left,reset,at),source:'page',approximate:resolution > 0};
   }
 
   // This measures the submitted draft only. Sample long pastes so keydown
@@ -88,7 +112,7 @@
   function sendsSince(buckets, now, windowMs) {
     return recentBuckets(buckets, now, windowMs).reduce((sum, row) => sum + row[1], 0);
   }
-  const api = {keys, activityKey, minute, hour, week, record, project, budgetHint, inputTokens, effortHint, addSend, sendsSince};
+  const api = {keys, activityKey, minute, hour, week, record, fromPage, project, budgetHint, inputTokens, effortHint, addSend, sendsSince};
   root.HoldToThinkUsage = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);
