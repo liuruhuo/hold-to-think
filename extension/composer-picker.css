@@ -1,0 +1,8 @@
+/* Only the menu opened by a release gets a quiet transition. */
+[role="menu"][data-htt-menu="selecting"],
+[role="menu"][data-htt-menu="closing"][data-state="closed"] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: none !important;
+  animation: none !important;
+}

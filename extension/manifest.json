@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Hold to Think",
+  "version": "0.3.5",
+  "description": "按住回车选择模型和推理强度，松手发送。自由配置每一档的时间。",
+  "permissions": ["storage"],
+  "action": { "default_title": "Hold to Think · 设置" },
+  "background": { "service_worker": "background.js" },
+  "options_ui": { "page": "index.html", "open_in_tab": true },
+  "content_scripts": [{
+    "matches": ["https://chatgpt.com/*"],
+    "css": ["composer-picker.css"],
+    "js": ["core.js", "charge.js", "composer-picker.js", "adapter.js", "content.js"],
+    "run_at": "document_start"
+  }]
+}
