@@ -3,7 +3,13 @@ const fixtureConfig = { version: 1, enabled: true, fixedTap:{chat:true,work:true
   { id: 'tap', ms: 0, model: 'GPT-6.2 Astra', effort: 'Max' },
   { id: 'hold', ms: 180, model: 'GPT-6.2 Sol', effort: 'Medium' },
 ] };
-window.chrome = { storage: { local: { get: async () => ({ [HoldToThink.storageKey]: fixtureConfig }) }, onChanged: { addListener: callback => { window.changeFixtureConfig = callback; } } } };
+const fixtureListeners = [];
+const usageMessages = [];
+window.changeFixtureConfig = (changes, area) => fixtureListeners.forEach(fn => fn(changes, area));
+window.chrome = {
+  runtime:{sendMessage: async message => {usageMessages.push(message);}},
+  storage:{local:{get:async () => ({[HoldToThink.storageKey]:fixtureConfig})}, onChanged:{addListener:fn => fixtureListeners.push(fn)}}
+};
 window.addEventListener('DOMContentLoaded', () => {
   const editor = document.querySelector('#prompt-textarea');
   const model = document.querySelector('[data-testid="model-switcher-dropdown-button"]');
@@ -54,6 +60,17 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   }
   const checks = [
+    ['Usage counts only a submitted draft and never includes its text', async () => {
+      const before = usageMessages.length;
+      key('keydown'); key('keydown',{key:'Escape'}); key('keyup');
+      const send = document.querySelector('[data-testid="send-button"]');
+      send.disabled = true;
+      try { key('keydown'); key('keyup'); await wait(100); }
+      finally { send.disabled = false; }
+      expect(usageMessages.length === before, 'Cancelled or failed send was counted');
+      key('keydown'); key('keyup'); await wait(100);
+      expect(JSON.stringify(usageMessages.slice(before)) === '[{"type":"htt-sent"}]', 'Expected a single content-free usage message');
+    }],
     ['Modified or composing keyup cancels an active press and the next tap sends once', async () => {
       for (const option of ['shiftKey','ctrlKey','metaKey','altKey','isComposing']) {
         key('keydown'); key('keyup', { [option]:true });

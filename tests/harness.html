@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>Hold to Think integration checks</title>
 <link rel="stylesheet" href="/composer-picker.css">
 <style>body{font:15px system-ui;max-width:800px;margin:40px auto;padding:20px}button{padding:10px;margin:8px}#prompt-textarea{padding:15px;border:1px solid #aaa;min-height:40px}[role=menu]{border:1px solid #aaa;padding:10px}pre{white-space:pre-wrap}#result{line-height:1.8}</style>
-<script src="/core.js"></script><script src="/charge.js"></script><script src="combined.js"></script><script src="harness.js"></script><script src="/composer-picker.js" defer></script><script src="/adapter.js" defer></script><script src="/content.js" defer></script></head>
+<script src="/core.js"></script><script src="/usage.js"></script><script src="/charge.js"></script><script src="combined.js"></script><script src="harness.js"></script><script src="/composer-picker.js" defer></script><script src="/adapter.js" defer></script><script src="/content.js" defer></script></head>
 <body><h1>Local composer integration checks</h1><p>This fixture exercises the installed content-script logic with visible model controls. It does not connect to ChatGPT.</p>
 <button id="run">Run checks</button><div id="result" role="status">Ready</div>
 <form><button type="button" data-testid="model-switcher-dropdown-button">GPT-6.1 Sol</button><button type="button" id="reason">Medium</button><div id="prompt-textarea" contenteditable="true">Test message</div><button type="button" data-testid="send-button">Send</button></form>

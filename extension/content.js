@@ -2,8 +2,26 @@
   'use strict';
   const core = HoldToThink;
   const adapter = HoldToThinkAdapter;
+  const usage = HoldToThinkUsage;
+  const tokenFormat = new Intl.NumberFormat('zh-CN', {notation:'compact', maximumFractionDigits:1});
+  const budgets = {};
+  const budgetKeys = Object.values(usage.keys);
+  function watchBudgets() {
+    const changed = new Set();
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'local') return;
+      for (const key of budgetKeys) if (key in changes) {
+        changed.add(key);
+        budgets[key] = changes[key].newValue;
+      }
+    });
+    chrome.storage.local.get(budgetKeys).then(values => {
+      for (const key of budgetKeys) if (!changed.has(key)) budgets[key] = values[key];
+    }).catch(() => {});
+  }
   let config;
   try { config = await core.load(); } catch { return; }
+  watchBudgets();
   let active = null;
   let suppressEnter = false;
   let composing = false;
@@ -98,6 +116,7 @@
       .panel{padding:22px 20px 17px;background:var(--panel);border:1px solid #ddd;border-radius:22px;box-shadow:0 8px 25px #00000012;text-align:center}
       .effort,.model{overflow-wrap:anywhere}.model{color:#777}
       .status{font-size:11px;line-height:1.5;margin-top:12px;color:#888;min-height:17px}.error{color:#b34141}
+      .estimate{font-size:11px;line-height:1.5;margin-top:10px;font-variant-numeric:tabular-nums}.estimate:not([hidden])+.status{margin-top:3px}
       :host([data-theme=dark]){color-scheme:dark;color:#eee;--accent:#eee;--panel:#252525;--track:#484848}
       :host([data-theme=dark]) .panel{border-color:#444}
       :host([data-theme=dark]) :is(.model,.status){color:#aaa}
@@ -113,7 +132,7 @@
     const model = part(panel, 'model power-model');
     const rail = part(panel, 'rail power-rail');
     ui = { panel, effort, model, rail, fill:part(rail, 'fill power-fill'), ticks:part(rail, 'ticks'),
-      thumb:part(rail, 'thumb power-thumb'), status:part(panel, 'status') };
+      thumb:part(rail, 'thumb power-thumb'), estimate:part(panel,'estimate'), status:part(panel, 'status') };
     ui.status.setAttribute('role', 'status');
     document.documentElement.append(overlay);
     charge = HoldToThinkCharge.create(ui);
@@ -141,6 +160,7 @@
     overlay.style.left = `${Math.max(12, Math.min(innerWidth - 338, rect.right - 326))}px`;
     overlay.style.top = `${Math.max(12, rect.top - 215)}px`;
     ui.status.className = 'status';
+    ui.estimate.hidden = true;
     ui.status.textContent = '松开发送 · Esc 取消';
     charge.begin(sound);
     overlay.hidden = false;
@@ -186,11 +206,22 @@
     active = { editor, surface, stages, start: core.inputTime(event), draft, url: location.href };
     show(editor, stages);
     if (preview) ui.status.textContent = '空输入试按 · 松手预览 · Esc 取消';
+    else {
+      const hint = usage.budgetHint(budgets);
+      if (hint) ui.status.textContent = hint + ' · 松开发送 · Esc 取消';
+    }
+    const draftSize = preview ? '' : '草稿约 ' + tokenFormat.format(usage.inputTokens(draft)) + ' tokens';
+    let shownStage;
     const tick = now => {
       if (!active) return;
       if (!editor.isConnected || location.href !== active.url) { cancel(); return; }
       const elapsed = Math.max(0, now - active.start);
-      charge.update(elapsed);
+      const stage = charge.update(elapsed);
+      if (!preview && stage.id !== shownStage) {
+        shownStage = stage.id;
+        ui.estimate.textContent = draftSize + ' · ' + usage.effortHint(stage, surface.name);
+        ui.estimate.hidden = false;
+      }
       if (elapsed < stages.at(-1).ms) frame = requestAnimationFrame(tick);
       else fullTimer = setTimeout(() => tick(performance.now()), 250);
     };
@@ -217,6 +248,8 @@
     const operation = new AbortController(); pending = operation;
     try {
       await adapter.selectAndSend(stage, editor, operation.signal, surface);
+      // The local activity counter runs after the native click and never gates sending.
+      try { chrome.runtime?.sendMessage({type:'htt-sent'})?.catch(() => {}); } catch {}
     } catch (error) {
       if (!operation.signal.aborted && editor.isConnected && location.href === url) {
         show(editor, stages, false);

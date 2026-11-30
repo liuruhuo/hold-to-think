@@ -108,7 +108,7 @@
     return node;
   }
 
-  function create({ panel, effort, model, rail, fill, thumb, ticks, resetAfterRelease = 0 }) {
+  function create({ panel, effort, model, rail, fill, thumb, ticks, resetAfterRelease = 0, onStageChange }) {
     const tree = panel.getRootNode();
     if (!tree.querySelector('style[data-charge-motion]')) {
       const style = document.createElement('style');
@@ -207,6 +207,7 @@
       const stage = stages[next];
       if (effort.textContent !== stage.effort) effort.textContent = stage.effort;
       if (model.textContent !== stage.model) model.textContent = stage.model;
+      onStageChange?.(stage);
       for (let i = Math.max(0, Math.min(index, next)); i <= Math.max(index, next); i++) {
         tickNodes[i].dataset.passed = String(i <= next);
       }

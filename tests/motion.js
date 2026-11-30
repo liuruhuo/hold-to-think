@@ -7,7 +7,16 @@
   ] };
   const frame = document.querySelector('iframe');
   const markup = await (await fetch('/index.html')).text();
-  const setup = `<base href="/"><script>window.nativeSettings=${JSON.stringify(fixture)};window.chrome={storage:{local:{set:async()=>{}}}};<\/script>`;
+  const setup = `<base href="/"><script>
+    window.nativeSettings=${JSON.stringify(fixture)};
+    const stored = {}, listeners = [];
+    function notify(key) { listeners.forEach(fn => fn({[key]:{newValue:stored[key]}},'local')); }
+    window.chrome={storage:{local:{
+      get:async keys=>Object.fromEntries([].concat(keys).map(key=>[key,stored[key]])),
+      set:async data=>{Object.assign(stored,data);Object.keys(data).forEach(notify);},
+      remove:async key=>{delete stored[key];notify(key);}
+    },onChanged:{addListener:fn=>listeners.push(fn)}}};
+    <\/script>`;
   frame.srcdoc = markup.replace('<head>', '<head>' + setup);
   await new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
   const doc = frame.contentDocument;
@@ -20,13 +29,35 @@
   }
   const state = () => $('#power-popover').dataset.state;
   const checks = [
+    ['Calibrating one window shows its forecast, handles resets and leaves the other window alone', async () => {
+      const usage = win.HoldToThinkUsage;
+      const session = $('#usage-windows section'), weekly = session.nextElementSibling;
+      const stored = win.chrome.storage.local;
+      const now = Date.now(), reset = Math.floor((now + usage.hour) / usage.minute) * usage.minute;
+      const baseline = usage.record(null, 80, reset, now - 30 * usage.minute);
+      const value = () => session.querySelector('.usage-value').textContent;
+      try {
+        assert(value() === '待校准' && session.querySelector('progress').hidden, 'Empty window showed a balance');
+        await stored.set({[usage.keys.session]:baseline}); await wait(10);
+        assert(value() === '上次剩余 80%', 'Recorded balance was not labeled');
+        session.querySelector('button').click();
+        assert($('#usage-dialog').open && $('#usage-reset').value && !$('#usage-left').value, 'Dialog reused the old balance as new');
+        $('#usage-left').value = '60'; $('#usage-save').click(); await wait(10);
+        assert(!$('#usage-dialog').open && value() === '预计剩余 60%' && !session.querySelector('progress').hidden, 'Calibration failed to render a forecast');
+        assert(weekly.querySelector('.usage-value').textContent === '待校准','Short window modified weekly balance');
+        session.querySelector('button').click(); $('#usage-clear').click(); await wait(10);
+        assert(value() === '待校准', 'Clearing did not remove the reading');
+        await stored.set({[usage.keys.week]:usage.record(null,42,now-1000,now-60000)}); await wait(10);
+        assert(weekly.querySelector('.usage-value').textContent === '已到重置时间', 'Expired data still appeared current');
+      } finally { if ($('#usage-dialog').open) $('#usage-dialog').close(); await stored.remove(usage.keys.session); await stored.remove(usage.keys.week); }
+    }],
     ['Following the page updates the tap preview and retains a separate fixed choice for each profile', async () => {
       const toggle = $('#fixed-tap');
       try {
         toggle.click();
         assert($('#model').disabled && $('#effort').disabled && $('#stage-list .stage-model').textContent==='当前模型','Page selection not shown');
         key('keydown'); key('keyup');
-        assert($('#preview-effort').textContent==='当前推理强度','Tap preview advertised a fixed effort');
+        assert($('#preview-effort').textContent==='当前推理强度' && $('#preview-cost').textContent.includes('随网页'),'Tap preview advertised a fixed effort');
         $('#chat-profile').click();
         assert(toggle.checked && !$('#effort').disabled,'Work setting changed Chat');
         $('#work-profile').click();

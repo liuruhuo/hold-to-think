@@ -7,6 +7,8 @@
   <title>Hold to Think · 蓄力设置</title>
   <link rel="stylesheet" href="settings.css">
   <script src="core.js" defer></script>
+  <script src="usage.js" defer></script>
+  <script src="usage-settings.js" defer></script>
   <script src="charge.js" defer></script>
   <script src="settings.js" defer></script>
 </head>
@@ -17,6 +19,19 @@
   </header>
   <main>
     <div class="page-heading"><div><h1>蓄力设置</h1><p>按住多久，用哪个模型。由你决定。</p></div><label class="enable"><span>启用蓄力</span><input type="checkbox" id="enabled" role="switch" checked><span class="switch" aria-hidden="true"></span></label></div>
+    <section class="card usage-card" aria-labelledby="usage-heading">
+      <div class="usage-heading"><h2 id="usage-heading">用量预估</h2><span>此设备</span></div>
+      <div id="usage-windows" class="usage-windows"></div>
+      <p class="usage-guide">从 ChatGPT「设置 → 用量」填入剩余比例与重置时间。同一周期内间隔至少 5 分钟的两次读数出现下降后，即可预测用尽时间。</p>
+    </section>
+    <template id="usage-window">
+      <section class="usage-window">
+        <div class="usage-row"><h3></h3><button type="button" class="text-button" data-edit>校准</button></div>
+        <div class="usage-value"></div>
+        <progress max="100"></progress>
+        <p class="usage-reset"></p><p class="usage-forecast"></p><p class="usage-activity"></p>
+      </section>
+    </template>
     <div class="layout">
       <section class="editor card" aria-labelledby="timeline-heading">
         <div class="section-heading"><div><h2 id="timeline-heading">你的档位</h2><p>拖动刻度改时长，拖动行尾手柄换顺序。</p></div><button class="subtle-button" id="add">＋ 添加档位</button></div>
@@ -51,6 +66,7 @@
               <div class="power-effort" id="preview-effort">Medium</div>
               <div class="power-model" id="preview-model"></div>
               <div class="power-rail"><div class="power-fill" id="preview-fill"></div><div class="power-ticks" id="preview-ticks"></div><div class="power-thumb" id="preview-thumb"></div></div>
+              <p id="preview-cost"></p>
             </div>
             <div class="preview-caption" id="preview-caption" role="status">按住回车，松手选中当前档</div>
           </div>
@@ -77,6 +93,18 @@
     <details class="help"><summary>共享额度与 Instant</summary><p>各档位如何计入额度，以账号的用量页面和 OpenAI 的说明为准。<a href="https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-usage-limits" target="_blank" rel="noopener noreferrer">共享用量官方说明 ↗</a></p></details>
     <details class="help"><summary>安装与连接</summary><p>Chrome / Edge 在扩展管理中打开开发者模式，选择「加载已解压的扩展程序」，加载本项目的 extension 文件夹。扩展仅在 chatgpt.com 上运行。</p><p>网页适配会通过可见的模型控件选择档位，确认模型与强度后发送。未识别的界面会保留草稿并提示原因。</p><p id="desktop-note">macOS 版提供同一套设置和试按界面。桌面实际发送接入待验证，当前构建不拦截其他应用的回车键。</p></details>
   </main>
+  <dialog id="usage-dialog" aria-labelledby="usage-dialog-heading">
+    <form id="usage-form">
+      <h2 id="usage-dialog-heading">校准用量</h2>
+      <p class="usage-guide">填写同一账号此刻显示的读数，重置时间使用本地时区。</p>
+      <div class="usage-fields">
+        <label>剩余比例（%）<input id="usage-left" type="number" step="0.1" min="0" max="100" required></label>
+        <label>下次重置时间<input id="usage-reset" type="datetime-local" required></label>
+      </div>
+      <p id="usage-error" class="field-error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" class="text-button" id="usage-clear">清除此周期</button><button type="button" class="text-button" id="usage-cancel">取消</button><button type="submit" class="subtle-button" id="usage-save">记录读数</button></div>
+    </form>
+  </dialog>
   <dialog id="scheme-dialog" aria-labelledby="scheme-heading">
     <h2 id="scheme-heading">推荐方案</h2>
     <div id="scheme-choices" role="group" aria-label="选择方案"></div>

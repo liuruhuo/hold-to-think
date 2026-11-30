@@ -34,6 +34,9 @@
     panel: $('power-popover'), effort: $('preview-effort'), model: $('preview-model'),
     rail: $('preview-fill').parentElement, fill: $('preview-fill'),
     thumb: $('preview-thumb'), ticks: $('preview-ticks'), resetAfterRelease: 1200,
+    onStageChange(stage) {
+      $('preview-cost').textContent = stage.usePageSelection ? '用量随网页当前档位' : HoldToThinkUsage.effortHint(stage, profile());
+    },
   });
   let previewConfig = '';
 

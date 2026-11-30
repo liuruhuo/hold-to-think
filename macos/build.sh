@@ -6,7 +6,7 @@ trap 'rm -rf "$staging_dir"' EXIT
 app_dir="$staging_dir/Hold to Think.app"
 mkdir -p "$project_dir/dist"
 mkdir -p "$app_dir/Contents/MacOS" "$app_dir/Contents/Resources/editor"
-cp "$project_dir"/extension/{index.html,settings.css,settings.js,core.js,charge.js} "$app_dir/Contents/Resources/editor/"
+cp "$project_dir"/extension/{index.html,settings.css,settings.js,core.js,charge.js,usage.js,usage-settings.js} "$app_dir/Contents/Resources/editor/"
 cp "$project_dir/LICENSE" "$app_dir/Contents/Resources/LICENSE"
 cat > "$app_dir/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -15,8 +15,8 @@ cat > "$app_dir/Contents/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>HoldToThink</string>
 <key>CFBundleIdentifier</key><string>dev.holdtothink.settings</string>
 <key>CFBundleName</key><string>Hold to Think</string>
-<key>CFBundleShortVersionString</key><string>0.3.5</string>
-<key>CFBundleVersion</key><string>16</string>
+<key>CFBundleShortVersionString</key><string>0.4.0</string>
+<key>CFBundleVersion</key><string>17</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
