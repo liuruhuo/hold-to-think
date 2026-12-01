@@ -2,13 +2,13 @@
   'use strict';
   const usage = HoldToThinkUsage;
   const $ = id => document.getElementById(id);
-  const periods = {session:'短期额度', week:'每周额度'};
+  const periods = {session:'Session limit', week:'Weekly limit'};
   const cards = {};
   const values = {};
   const local = chromeStorage();
   const watched = [...Object.values(usage.keys), usage.activityKey];
   const dialog = $('usage-dialog');
-  const dateFormat = new Intl.DateTimeFormat('zh-CN', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false});
+  const dateFormat = new Intl.DateTimeFormat('en-US', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false});
   let editing;
   let saving = false;
   let revision = 0;
@@ -19,9 +19,9 @@
   }
   function duration(ms) {
     const minutes = Math.ceil(Math.max(0, ms) / usage.minute);
-    if (minutes < 60) return minutes + ' 分钟';
-    if (minutes < 1440) return Math.floor(minutes / 60) + ' 小时 ' + minutes % 60 + ' 分钟';
-    return Math.floor(minutes / 1440) + ' 天 ' + Math.floor(minutes % 1440 / 60) + ' 小时';
+    if (minutes < 60) return minutes + ' min';
+    if (minutes < 1440) return Math.floor(minutes / 60) + 'h ' + minutes % 60 + ' min';
+    return Math.floor(minutes / 1440) + 'd ' + Math.floor(minutes % 1440 / 60) + 'h';
   }
   function localDateInput(timestamp) {
     const date = new Date(timestamp);
@@ -39,25 +39,25 @@
       if (active) {
         card.meter.value = official ? budget.last.left : budget.left;
         const percent = official ? budget.last.left : estimated ? Math.round(budget.left) : budget.left;
-        card.value.textContent = (official ? '官网剩余 ' : estimated ? '预计剩余 ' : '上次剩余 ') + percent + '%';
-        card.reset.textContent = budget.last.reset === null ? '页面未显示可识别的重置时间' :
-          (reading.approximate ? '约 ' : '') + duration(budget.last.reset - now) + '后重置 · ' + dateFormat.format(budget.last.reset);
-        card.value.title = '上次记录 ' + dateFormat.format(budget.last.at) + '，剩余 ' + budget.last.left + '%';
+        card.value.textContent = official ? `${percent}% left at last sync` : estimated ? `About ${percent}% left` : `${percent}% left at last reading`;
+        card.reset.textContent = budget.last.reset === null ? 'Reset time unavailable' :
+          (reading.approximate ? 'About ' : '') + duration(budget.last.reset - now) + ' until reset · ' + dateFormat.format(budget.last.reset);
+        card.value.title = 'Recorded ' + dateFormat.format(budget.last.at) + ', remaining ' + budget.last.left + '%';
         card.forecast.textContent = estimated
-          ? (budget.emptyAt >= budget.last.reset ? '按当前速度，可用到重置' : budget.emptyAt <= now ? '按上次速度，额度可能已用尽' : '按当前速度，约 ' + duration(budget.emptyAt - now) + '后用尽')
+          ? (budget.emptyAt >= budget.last.reset ? 'On track to last until reset' : budget.emptyAt <= now ? 'At the last recorded pace, you may have reached this limit' : 'At this pace, about ' + duration(budget.emptyAt - now) + ' left')
           : '';
-        const stamp = (official ? '自动同步于 ' : '记录于 ') + dateFormat.format(budget.last.at);
+        const stamp = (official ? 'Synced ' : 'Recorded ') + dateFormat.format(budget.last.at);
         card.forecast.textContent += (estimated ? ' · ' : '') + stamp;
-        if (estimated && !official) card.forecast.textContent += '（剩余 ' + budget.last.left + '%）';
+        if (estimated && !official) card.forecast.textContent += ' (' + budget.last.left + '% left)';
       } else {
         card.value.removeAttribute('title');
-        card.value.textContent = budget.state === 'expired' ? '已到重置时间' : local ? '等待用量读数' : '待校准';
-        card.reset.textContent = local ? '打开 ChatGPT 用量页即可同步，也可手动校准。' : '填入官方读数后显示剩余额度。';
+        card.value.textContent = budget.state === 'expired' ? 'Reset time reached' : local ? 'Waiting for a reading' : 'No reading yet';
+        card.reset.textContent = local ? 'Open ChatGPT usage to sync, or enter a reading.' : 'Enter the percentage shown on your usage page.';
         card.forecast.textContent = '';
       }
       const short = id === 'session';
       const count = usage.sendsSince(values[usage.activityKey], now, short ? 5 * usage.hour : usage.week);
-      card.activity.textContent = local ? (short ? '近 5 小时' : '近 7 天') + '通过扩展触发发送 ' + count + ' 次' : '';
+      card.activity.textContent = local ? `${count} ${count === 1 ? 'send' : 'sends'} with Hold to Think in the past ${short ? '5 hours' : '7 days'}` : '';
     }
   }
   async function refresh() {
@@ -68,7 +68,7 @@
       for (const key of watched) values[key] = snapshot[key];
       render();
     } catch {
-      if (current === revision) document.querySelector('.usage-card .usage-guide').textContent = '暂时无法读取此设备的用量记录。';
+      if (current === revision) document.querySelector('.usage-card .usage-guide').textContent = 'Couldn’t load this device’s usage history.';
     }
   }
   function edit(id) {
@@ -76,7 +76,7 @@
     editing = id;
     const record = values[usage.keys[id]];
     const active = record?.last?.reset > Date.now();
-    $('usage-dialog-heading').textContent = '校准' + periods[id];
+    $('usage-dialog-heading').textContent = 'Record ' + periods[id].toLowerCase();
     $('usage-left').value = '';
     $('usage-reset').value = active ? localDateInput(record.last.reset) : '';
     $('usage-clear').hidden = !record;
@@ -108,14 +108,14 @@
     const node = $('usage-window').content.firstElementChild.cloneNode(true);
     node.querySelector('h3').textContent = name;
     const button = node.querySelector('[data-edit]');
-    button.setAttribute('aria-label','校准' + name);
+    button.setAttribute('aria-label','Record ' + name.toLowerCase());
     button.onclick = () => edit(id);
     const meter = node.querySelector('progress');
-    meter.setAttribute('aria-label', name + '剩余比例');
+    meter.setAttribute('aria-label', name + ' remaining');
     cards[id] = {meter, value:node.querySelector('.usage-value'), reset:node.querySelector('.usage-reset'), forecast:node.querySelector('.usage-forecast'), activity:node.querySelector('.usage-activity')};
     $('usage-windows').append(node);
   }
-  if (local) document.querySelector('.usage-card .usage-guide').textContent = '打开 ChatGPT「设置 → 用量」或官方用量页后自动读取。两次读数相隔至少 5 分钟且额度下降后，会显示用量预测。';
+  if (local) document.querySelector('.usage-card .usage-guide').textContent = 'Open ChatGPT usage to sync. A forecast needs two readings at least five minutes apart, with a drop in the balance.';
   $('usage-form').onsubmit = event => { event.preventDefault(); save(false); };
   $('usage-clear').onclick = () => save(true);
   $('usage-cancel').onclick = () => dialog.close();

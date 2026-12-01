@@ -1,8 +1,8 @@
 {
   "name": "hold-to-think",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "private": true,
-  "description": "Choose a model and reasoning effort by holding Enter.",
+  "description": "A ChatGPT keyboard shortcut for switching models and reasoning effort, with local tracking of shared ChatGPT and Codex usage limits.",
   "scripts": {
     "dev": "node tools/serve.cjs",
     "test": "node --test tests/*.test.cjs",

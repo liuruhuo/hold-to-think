@@ -5,14 +5,14 @@
   const $ = id => document.getElementById(id);
   let config;
   try { config = window.nativeSettings ? core.restore(window.nativeSettings) : await core.load(); }
-  catch (error) { config = core.validate(core.defaults); $('error').textContent = `读取设置失败，当前显示默认预览。${error.message}`; }
+  catch (error) { config = core.validate(core.defaults); $('error').textContent = `Couldn’t load settings. Showing defaults. ${error.message}`; }
   let stageKey = 'stages';
   const editingChat = () => stageKey === 'chatStages';
   const profile = () => editingChat() ? 'chat' : 'work';
   const previewStage = stage => core.resolveStage(stage, {name:profile()}, config.fixedTap[profile()]);
   const modelChoices = () => editingChat() ? [core.currentChatModel, 'Latest', 'GPT-6.2'] : core.models;
   const effortChoices = () => editingChat() ? core.chatLevels : core.efforts;
-  const chatSchemes = [core.chatScheme, { name:'Plus · 三档', stages:core.chatScheme.stages.slice(0, 3) }];
+  const chatSchemes = [core.chatScheme, { name:'Plus (3 stages)', stages:core.chatScheme.stages.slice(0, 3) }];
   const schemes = () => editingChat() ? chatSchemes : core.schemes;
   let selectedId = config[stageKey][0].id;
   let range = Math.max(100, config[stageKey].at(-1).ms);
@@ -35,7 +35,7 @@
     rail: $('preview-fill').parentElement, fill: $('preview-fill'),
     thumb: $('preview-thumb'), ticks: $('preview-ticks'), resetAfterRelease: 1200,
     onStageChange(stage) {
-      $('preview-cost').textContent = stage.usePageSelection ? '用量随网页当前档位' : HoldToThinkUsage.effortHint(stage, profile());
+      $('preview-cost').textContent = stage.usePageSelection ? 'Uses the effort selected in ChatGPT' : HoldToThinkUsage.effortHint(stage, profile());
     },
   });
   let previewConfig = '';
@@ -45,12 +45,12 @@
     // Any later stage edit supersedes this undo, including drag and import.
     if (undoStages && undoStages.applied !== JSON.stringify(config[stageKey])) undoStages = null;
     $('undo-progressive').hidden = !undoStages;
-    $('save-status').textContent = '保存中…';
+    $('save-status').textContent = 'Saving…';
     writeQueue = writeQueue.catch(() => {}).then(() => core.save(snapshot)).then(() => {
-      $('save-status').textContent = '已保存在此设备';
+      $('save-status').textContent = 'Saved on this device';
     }).catch(error => {
-      $('save-status').textContent = '保存失败';
-      $('error').textContent = `设置尚未保存。${error.message}`;
+      $('save-status').textContent = 'Save failed';
+      $('error').textContent = `Couldn’t save settings. ${error.message}`;
     });
   }
   function selected() { return config[stageKey].find(stage => stage.id === selectedId); }
@@ -62,7 +62,7 @@
       marker.className = 'marker';
       marker.dataset.id = stage.id;
       marker.dataset.base = String(stage.ms === 0);
-      marker.setAttribute('aria-label', `${core.formatTime(stage.ms)}，${stage.model}，${stage.effort}${stage.ms ? '，左右方向键调整时长' : ''}`);
+      marker.setAttribute('aria-label', `${core.formatTime(stage.ms)}, ${stage.model}, ${stage.effort}${stage.ms ? '. Use the left and right arrow keys to adjust the time' : ''}`);
       marker.setAttribute('aria-pressed', String(stage.id === selectedId));
       marker.style.left = `${stage.ms / range * 100}%`;
       const label = document.createElement('span');
@@ -105,8 +105,8 @@
       row.addEventListener('click', () => selectStage(stage.id));
       const handle = document.createElement('button');
       handle.type = 'button'; handle.className = 'order-handle'; handle.dataset.id = stage.id;
-      handle.title = '拖动或用上下方向键排序，按住回车试按';
-      handle.setAttribute('aria-label', `调整${core.formatTime(stage.ms)}档顺序，${stage.model}，${stage.effort}`);
+      handle.title = 'Drag or use the up and down arrow keys to reorder. Hold Enter to preview.';
+      handle.setAttribute('aria-label', `Reorder ${core.formatTime(stage.ms)} stage, ${stage.model}, ${stage.effort}`);
       handle.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown Enter');
       handle.disabled = config[stageKey].length === 1;
       handle.addEventListener('pointerdown', event => beginOrder(event, stage.id));
@@ -120,7 +120,7 @@
   }
   function renderFields() {
     const stage = previewStage(selected());
-    $('edit-heading').textContent = stage.ms === 0 ? '编辑短按档' : `编辑 ${core.formatTime(stage.ms)} 档位`;
+    $('edit-heading').textContent = stage.ms === 0 ? 'Edit tap' : `Edit ${core.formatTime(stage.ms)} stage`;
     $('time').value = stage.ms;
     $('time').disabled = stage.ms === 0;
     $('delete').disabled = stage.ms === 0;
@@ -130,10 +130,10 @@
     $('model').disabled = $('effort').disabled = !!stage.usePageSelection;
     $('model').value = stage.model;
     $('effort').value = stage.effort;
-    $('time-hint').textContent = stage.usePageSelection ? '轻按沿用网页当前的模型和推理强度。'
+    $('time-hint').textContent = stage.usePageSelection ? 'A tap uses the model and effort selected in ChatGPT.'
       : stage.ms === 0
-      ? '短按从 0 ms 开始，模型和推理强度均可自定义。'
-      : '达到这个时长即选中此档。支持输入自定义模型和强度名称。';
+      ? 'A tap starts at 0 ms.'
+      : 'Enter model and effort names as they appear in ChatGPT.';
   }
   function renderTicks() {
     const stages = config[stageKey].map(previewStage);
@@ -167,7 +167,7 @@
     config[stageKey] = core.reorderStages(config[stageKey], from, to);
     render(); persist();
     const stage = previewStage(selected());
-    $('preview-caption').textContent = `已移到${core.formatTime(stage.ms)}档 · ${stage.model} · ${stage.effort}`;
+    $('preview-caption').textContent = `Moved to ${core.formatTime(stage.ms)} · ${stage.model} · ${stage.effort}`;
   }
   function beginOrder(event, id) {
     if (event.button !== 0 || drag) return;
@@ -251,7 +251,7 @@
       config = core.validate(candidate);
       $('error').textContent = '';
       cancelHold(); render(); persist();
-      $('preview-caption').textContent = '设置已更新 · 按住回车再试一次';
+      $('preview-caption').textContent = 'Stage updated. Hold Enter to try it.';
       return true;
     } catch (error) { renderFields(); $('error').textContent = error.message; return false; }
   }
@@ -334,7 +334,7 @@
     if (manualStart !== null) resetTrial();
     hold = { start: core.inputTime(event), source, pointerId: event.pointerId, nextById: new Map(config[stageKey].map((stage, i) => [stage.id, config[stageKey][i + 1]])) };
     $('try').classList.add('holding');
-    $('try').querySelector('span:last-child').textContent = '松手选中';
+    $('try').querySelector('span:last-child').textContent = 'Release to select';
     charge.begin(config.sound);
     function tick(now) {
       if (!hold) return;
@@ -343,8 +343,8 @@
       if (stage.id !== activePreviewId) {
         const next = hold.nextById.get(stage.id);
         $('preview-caption').textContent = next
-          ? `下一档 · ${next.model === stage.model ? next.effort : next.model + ' · ' + next.effort}`
-          : '已到最后一档 · 松手选中';
+          ? `Next · ${next.model === stage.model ? next.effort : next.model + ' · ' + next.effort}`
+          : 'Last stage · Release to select';
         document.querySelectorAll('.stage-row').forEach((row, index) => {
           row.dataset.previewActive = String(config[stageKey][index].id === stage.id);
         });
@@ -361,12 +361,12 @@
     if (trial.open) {
       const hit = stage.id === config[stageKey].at(-1).id;
       holdMs = hit ? Math.round(elapsed) : null;
-      showTrialResult(hit ? '' : '这次松手在目标档之前，可以再试。');
+      showTrialResult(hit ? '' : 'Released before the target. Try holding a little longer.');
     }
     hold = null; cancelAnimationFrame(frame);
     $('try').classList.remove('holding');
-    $('try').querySelector('span:last-child').textContent = '再按一次试试';
-    $('preview-caption').textContent = `上次 ${(elapsed / 1000).toFixed(2)} s · ${stage.model} · ${stage.effort}`;
+    $('try').querySelector('span:last-child').textContent = 'Try again';
+    $('preview-caption').textContent = `Last hold: ${(elapsed / 1000).toFixed(2)} s · ${stage.model} · ${stage.effort}`;
     document.querySelectorAll('.stage-row').forEach(row => delete row.dataset.previewActive);
     activePreviewId = null;
   }
@@ -375,10 +375,10 @@
     hold = null; cancelAnimationFrame(frame);
     $('try').classList.remove('holding');
     charge.cancel();
-    $('try').querySelector('span:last-child').textContent = '按住回车试一下';
+    $('try').querySelector('span:last-child').textContent = 'Hold Enter to try';
     document.querySelectorAll('.stage-row').forEach(row => delete row.dataset.previewActive);
     activePreviewId = null;
-    $('preview-caption').textContent = '已取消 · 再按一次试试';
+    $('preview-caption').textContent = 'Cancelled';
   }
   document.addEventListener('compositionstart', () => { composing = true; cancelHold(); });
   document.addEventListener('compositionend', () => { composing = false; });
@@ -419,14 +419,14 @@
   function interrupt() { enterHeld = false; composing = false; drag?.cancel(); cancelHold(); }
   window.addEventListener('blur', interrupt);
   document.addEventListener('visibilitychange', () => { if (document.hidden) interrupt(); });
-  $('reset-preview').addEventListener('click', () => { cancelHold(); charge.reset(); $('preview-caption').textContent = '按住回车，松手选中当前档'; $('try').querySelector('span:last-child').textContent = '按住回车试一下'; });
+  $('reset-preview').addEventListener('click', () => { cancelHold(); charge.reset(); $('preview-caption').textContent = 'Release to select a stage'; $('try').querySelector('span:last-child').textContent = 'Hold Enter to try'; });
   function showTrialResult(message = '') {
     const seconds = ms => (Math.round(ms / 10) / 100).toFixed(2) + ' s';
     $('trial-manual').textContent = manualMs === null ? '—' : seconds(manualMs);
     $('trial-hold').textContent = holdMs === null ? '—' : seconds(holdMs);
     if (manualMs !== null && holdMs !== null) {
       const delta = (Math.round(manualMs / 10) - Math.round(holdMs / 10)) * 10;
-      message = delta === 0 ? '本次两种方式用时相同。' : `本次${delta > 0 ? '蓄力' : '手动'}快 ${seconds(Math.abs(delta))}`;
+      message = delta === 0 ? 'Both took the same time.' : `${delta > 0 ? 'Holding Enter' : 'The menu'} was faster by ${seconds(Math.abs(delta))}`;
     }
     $('trial-difference').textContent = message;
   }
@@ -434,7 +434,7 @@
     manualStart = manualMs = holdMs = null;
     const stages = config[stageKey].map(previewStage);
     const first = stages[0], last = stages.at(-1);
-    $('trial-target').textContent = `目标 · ${last.model} · ${last.effort}（${core.formatTime(last.ms)}）`;
+    $('trial-target').textContent = `Target · ${last.model} · ${last.effort} (${core.formatTime(last.ms)})`;
     for (const [field, catalog] of [['model', modelChoices()], ['effort', effortChoices()]]) {
       const select = $('trial-' + field);
       select.replaceChildren();
@@ -465,7 +465,7 @@
     if (!core.sameLabel(model, last.model) || (!instant && !core.sameLabel(effort.value, last.effort))) return;
     if (manualStart === null) {
       resetTrial();
-      showTrialResult('请先打开一个下拉框，再选择目标。');
+      showTrialResult('Open a menu first, then choose the target.');
       return;
     }
     manualMs = Math.max(0, Math.round(core.inputTime(event) - manualStart));
@@ -477,7 +477,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden && manualStart !== null) resetTrial(); });
   $('time').addEventListener('change', () => {
     if ($('time').value.trim()) updateStage({ ms: Number($('time').value) });
-    else { renderFields(); $('error').textContent = '请填写触发时长，已恢复原值。'; }
+    else { renderFields(); $('error').textContent = 'Enter a hold time. The previous time has been restored.'; }
   });
   $('model').addEventListener('change', () => updateStage({ model: $('model').value }));
   $('effort').addEventListener('change', () => updateStage({ effort: $('effort').value }));
@@ -514,7 +514,7 @@
     const changed = planned.filter(s => s !== added && !existing.has(s));
     if (!changed.length) return addStage(added);
     const lastMs = planned.at(-1).ms;
-    $('space-description').textContent = `在 ${core.formatTime(added.ms)} 加入 ${added.model} · ${added.effort}，顺延后面 ${changed.length} 档。满档${lastMs === config[stageKey].at(-1).ms ? '仍为' : '变为'} ${core.formatTime(lastMs)}。`;
+    $('space-description').textContent = `At ${core.formatTime(added.ms)}, add ${added.model} · ${added.effort} and shift ${changed.length} later stage${changed.length === 1 ? '' : 's'}. The last stage${lastMs === config[stageKey].at(-1).ms ? ' stays at' : ' changes to'} ${core.formatTime(lastMs)}.`;
     pendingAddition = { planned, id, choice };
     $('space-stage').showModal();
   });
@@ -527,7 +527,7 @@
   $('space-apply').addEventListener('click', () => {
     const { planned, id } = pendingAddition;
     $('space-stage').close();
-    applyStages(planned, '已添加并顺延 · 按住回车试一下', '撤销添加', { id });
+    applyStages(planned, 'Stage added. Later stages shifted.', 'Undo add', { id });
     $('try').focus({ preventScroll:true });
   });
   $('custom-cancel').addEventListener('click', () => $('custom-stage').close());
@@ -559,7 +559,7 @@
   function previewScheme(index) {
     schemeIndex = index;
     const stages = schemes()[index].stages;
-    $('scheme-times').textContent = `当前满档 ${core.formatTime(config[stageKey].at(-1).ms)}　→　方案满档 ${core.formatTime(stages.at(-1).ms)}`;
+    $('scheme-times').textContent = `Current: ${core.formatTime(config[stageKey].at(-1).ms)} → Preset: ${core.formatTime(stages.at(-1).ms)}`;
     [...$('scheme-choices').children].forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
     $('scheme-preview').replaceChildren();
     for (const stage of stages.map(previewStage)) {
@@ -580,8 +580,8 @@
   $('scheme-apply').addEventListener('click', () => {
     const scheme = schemes()[schemeIndex];
     $('scheme-dialog').close();
-    if (matchesCurrentStages(scheme)) $('preview-caption').textContent = `当前已使用「${scheme.name}」`;
-    else applyStages(structuredClone(scheme.stages), `已应用「${scheme.name}」· 按住回车试一下`, '撤销方案', {
+    if (matchesCurrentStages(scheme)) $('preview-caption').textContent = `Already using ${scheme.name}`;
+    else applyStages(structuredClone(scheme.stages), `Applied ${scheme.name}`, 'Undo preset', {
       id: scheme.stages[0].id, range: scheme.stages.at(-1).ms,
     });
     $('try').focus({ preventScroll:true });
@@ -594,10 +594,10 @@
     const applied = JSON.stringify(stages);
     if (applied === JSON.stringify(config[stageKey])) {
       persist();
-      $('preview-caption').textContent = '当前档位已按递增预设分配';
+      $('preview-caption').textContent = 'Stages are already in ascending effort order.';
       return;
     }
-    applyStages(stages, '已按强度递增分配 · 按住回车试一下', '撤销分配');
+    applyStages(stages, 'Assigned stages by effort.', 'Undo assignment');
   });
   $('undo-progressive').addEventListener('click', () => {
     if (!undoStages) return;
@@ -606,7 +606,7 @@
     selectedId = undoStages.selectedId; range = undoStages.range;
     undoStages = null;
     cancelHold(); render(); persist();
-    $('preview-caption').textContent = '已恢复原来的档位';
+    $('preview-caption').textContent = 'Previous stages restored.';
   });
   $('delete').addEventListener('click', () => {
     if (selected().ms === 0) return;
@@ -618,7 +618,7 @@
     cancelHold();
     config.fixedTap[profile()] = $('fixed-tap').checked;
     render(); persist();
-    $('preview-caption').textContent = '按住回车，松手选中当前档';
+    $('preview-caption').textContent = 'Release to select a stage';
   });
   $('sound').addEventListener('change', () => {
     cancelHold(); charge.reset();
@@ -669,14 +669,14 @@
     try {
       const file = event.target.files[0];
       if (!file) return;
-      if (file.size > 100000) throw new Error('设置文件过大。');
+      if (file.size > 100000) throw new Error('Settings file is too large.');
       const imported = core.validate(JSON.parse(await file.text()));
       drag?.cancel(); cancelHold();
       config = imported;
       selectedId = config[stageKey][0].id;
       range = Math.max(100, config[stageKey].at(-1).ms);
       render(); persist(); $('error').textContent = '';
-    } catch (error) { $('error').textContent = `导入失败。${error.message}`; }
+    } catch (error) { $('error').textContent = `Import failed. ${error.message}`; }
     event.target.value = '';
   });
   function renderProfileControls() {
@@ -702,13 +702,13 @@
     selectedId = config[key][0].id; range = Math.max(100, config[key].at(-1).ms);
     undoStages = null; $('undo-progressive').hidden = true;
     $('error').textContent = '';
-    $('preview-caption').textContent = '按住回车，松手选中当前档';
-    $('try').querySelector('span:last-child').textContent = '按住回车试一下';
+    $('preview-caption').textContent = 'Release to select a stage';
+    $('try').querySelector('span:last-child').textContent = 'Hold Enter to try';
     renderProfileControls(); render();
   }
   $('chat-profile').addEventListener('click', () => switchProfile('chatStages'));
   $('work-profile').addEventListener('click', () => switchProfile('stages'));
   renderProfileControls();
-  if (window.webkit?.messageHandlers?.settings) $('platform-note').textContent = '设置已保存在 Mac，可导出到浏览器扩展。';
+  if (window.webkit?.messageHandlers?.settings) $('platform-note').textContent = 'Export these Mac settings to use them in the browser extension.';
   render();
 })();

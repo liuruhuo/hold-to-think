@@ -15,7 +15,7 @@
   // and rounded percentages do not produce an exaggerated consumption rate.
   function record(previous, left, reset, at = Date.now()) {
     const last = {left, reset, at};
-    if (!validReading(last)) throw new Error('请填写 0–100 的剩余百分比和将来的重置时间。');
+    if (!validReading(last)) throw new Error('Enter a remaining percentage from 0 to 100 and a future reset time.');
     let anchor = last;
     if (validReading(previous?.last) && previous.last.reset === reset &&
         previous.last.at <= at && left <= previous.last.left && validReading(previous.anchor)) {
@@ -50,8 +50,9 @@
       if (left !== undefined && (!lowest || left < lowest.left)) lowest = {...budget, left, official, id};
     }
     if (!lowest) return '';
-    const period = lowest.id === 'session' ? '短期' : '每周';
-    return period + (lowest.official ? '官网上次剩余 ' : lowest.state === 'estimated' ? '预计剩余 ' : '上次剩余 ') + Math.round(lowest.left) + '%';
+    const period = lowest.id === 'session' ? 'Session' : 'Weekly';
+    const source = lowest.official ? 'last sync' : lowest.state === 'estimated' ? 'estimate' : 'last reading';
+    return `${period} · ${Math.round(lowest.left)}% left (${source})`;
   }
 
   function fromPage(previous, sample, at, id) {
@@ -86,12 +87,12 @@
 
   function effortHint(stage, profile) {
     const level = String(stage.effort).toLowerCase();
-    if (profile === 'chat' && ['instant','即时','即时回复'].includes(level)) return 'Instant · 共享额度下免计';
-    if (/^(ultra|max|extra[ -]?high|xhigh|pro|超高|极高)$/i.test(level)) return '预计推理开销较高';
-    if (/^(light|low|minimal|轻量)$/i.test(level)) return '预计推理开销较低';
-    if (/^(high|高)$/i.test(level)) return '预计推理开销偏高';
-    if (/^(medium|中|中等)$/i.test(level)) return '预计推理开销中等';
-    return '推理开销待定';
+    if (profile === 'chat' && ['instant','即时','即时回复'].includes(level)) return 'Instant · Outside shared usage';
+    if (/^(ultra|max|extra[ -]?high|xhigh|pro|超高|极高)$/i.test(level)) return 'Highest expected reasoning use';
+    if (/^(light|low|minimal|轻量)$/i.test(level)) return 'Lower expected reasoning use';
+    if (/^(high|高)$/i.test(level)) return 'Higher expected reasoning use';
+    if (/^(medium|中|中等)$/i.test(level)) return 'Moderate expected reasoning use';
+    return 'Reasoning use unknown';
   }
 
   // One [minute, count] bucket across all tabs. No text, model or URL is stored.

@@ -37,11 +37,11 @@
         const first=usage.fromPage(null,{left:80,reset,resolution:0},now-2*usage.hour,'session');
         const second=usage.fromPage(first,{left:60,reset,resolution:0},now-usage.hour,'session');
         await storage.set({[key]:second}); await wait(10);
-        assert(card.querySelector('.usage-value').textContent==='官网剩余 60%' && card.querySelector('progress').value===60,'Forecast overwrote the actual balance');
-        assert(card.querySelector('.usage-forecast').textContent.includes('自动同步于'),'Missing sync timestamp');
+        assert(card.querySelector('.usage-value').textContent==='60% left at last sync' && card.querySelector('progress').value===60,'Forecast overwrote the actual balance');
+        assert(card.querySelector('.usage-forecast').textContent.includes('Synced '),'Missing sync timestamp');
         const partial=usage.fromPage(second,{left:40,reset:null,resolution:0},now,'session');
         await storage.set({[key]:partial}); await wait(10);
-        assert(card.querySelector('.usage-value').textContent==='官网剩余 40%' && card.querySelector('.usage-reset').textContent.includes('未显示'),'A partial reading invented a reset');
+        assert(card.querySelector('.usage-value').textContent==='40% left at last sync' && card.querySelector('.usage-reset').textContent.includes('unavailable'),'A partial reading invented a reset');
       } finally { await storage.remove(key); }
     }],
     ['Calibrating one window shows its forecast, handles resets and leaves the other window alone', async () => {
@@ -52,27 +52,27 @@
       const baseline = usage.record(null, 80, reset, now - 30 * usage.minute);
       const value = () => session.querySelector('.usage-value').textContent;
       try {
-        assert(value() === '等待用量读数' && session.querySelector('progress').hidden, 'Empty window showed a balance');
+        assert(value() === 'Waiting for a reading' && session.querySelector('progress').hidden, 'Empty window showed a balance');
         await stored.set({[usage.keys.session]:baseline}); await wait(10);
-        assert(value() === '上次剩余 80%', 'Recorded balance was not labeled');
+        assert(value() === '80% left at last reading', 'Recorded balance was not labeled');
         session.querySelector('button').click();
         assert($('#usage-dialog').open && $('#usage-reset').value && !$('#usage-left').value, 'Dialog reused the old balance as new');
         $('#usage-left').value = '60'; $('#usage-save').click(); await wait(10);
-        assert(!$('#usage-dialog').open && value() === '预计剩余 60%' && !session.querySelector('progress').hidden, 'Calibration failed to render a forecast');
-        assert(weekly.querySelector('.usage-value').textContent === '等待用量读数','Short window modified weekly balance');
+        assert(!$('#usage-dialog').open && value() === 'About 60% left' && !session.querySelector('progress').hidden, 'Calibration failed to render a forecast');
+        assert(weekly.querySelector('.usage-value').textContent === 'Waiting for a reading','Short window modified weekly balance');
         session.querySelector('button').click(); $('#usage-clear').click(); await wait(10);
-        assert(value() === '等待用量读数', 'Clearing did not remove the reading');
+        assert(value() === 'Waiting for a reading', 'Clearing did not remove the reading');
         await stored.set({[usage.keys.week]:usage.record(null,42,now-1000,now-60000)}); await wait(10);
-        assert(weekly.querySelector('.usage-value').textContent === '已到重置时间', 'Expired data still appeared current');
+        assert(weekly.querySelector('.usage-value').textContent === 'Reset time reached', 'Expired data still appeared current');
       } finally { if ($('#usage-dialog').open) $('#usage-dialog').close(); await stored.remove(usage.keys.session); await stored.remove(usage.keys.week); }
     }],
     ['Following the page updates the tap preview and retains a separate fixed choice for each profile', async () => {
       const toggle = $('#fixed-tap');
       try {
         toggle.click();
-        assert($('#model').disabled && $('#effort').disabled && $('#stage-list .stage-model').textContent==='当前模型','Page selection not shown');
+        assert($('#model').disabled && $('#effort').disabled && $('#stage-list .stage-model').textContent==='Current model','Page selection not shown');
         key('keydown'); key('keyup');
-        assert($('#preview-effort').textContent==='当前推理强度' && $('#preview-cost').textContent.includes('随网页'),'Tap preview advertised a fixed effort');
+        assert($('#preview-effort').textContent==='Current effort' && $('#preview-cost').textContent.includes('selected in ChatGPT'),'Tap preview advertised a fixed effort');
         $('#chat-profile').click();
         assert(toggle.checked && !$('#effort').disabled,'Work setting changed Chat');
         $('#work-profile').click();
@@ -178,7 +178,7 @@
         key('keydown'); key('keyup');
         assert($('#trial-hold').textContent === '—', 'Tap counted as the full stage');
         key('keydown'); await wait(480); key('keyup');
-        assert(parseFloat($('#trial-hold').textContent) >= .47 && $('#trial-difference').textContent.includes('手动快'), 'Comparison used threshold instead of actual release');
+        assert(parseFloat($('#trial-hold').textContent) >= .47 && $('#trial-difference').textContent.includes('The menu was faster'), 'Comparison used threshold instead of actual release');
         $('#trial-reset').click();
         assert(!effort.disabled && $('#trial-manual').textContent === '—' && $('#trial-hold').textContent === '—' && $('#stage-list').textContent === before, 'Trial reset modified the configuration');
       } finally { trial.open = false; }
@@ -318,7 +318,7 @@
     ['Reached model changes while held, before release', async () => {
       key('keydown'); await wait(160);
       assert($('#preview-model').textContent === 'GPT-6.1 Sol' && $('#preview-effort').textContent === 'Medium', 'Live choice is late or wrong');
-      assert($('#preview-caption').textContent === '下一档 · GPT-6 Astra · Ultra', 'Next choice missing');
+      assert($('#preview-caption').textContent === 'Next · GPT-6 Astra · Ultra', 'Next choice missing');
       assert(doc.querySelectorAll('[data-preview-active=true]').length === 1, 'Current stage is not highlighted');
       key('keyup');
       assert($('#preview-caption').textContent.includes('Medium'), 'Release selected a different stage');
@@ -375,7 +375,7 @@
     }],
     ['Escape consumes held repeats and cancels the result', async () => {
       key('keydown'); key('keydown', { key: 'Escape' }); key('keydown', { repeat: true }); key('keyup');
-      assert(state() === 'idle' && $('#preview-caption').textContent.includes('已取消'), 'Escape restarted or selected a stage');
+      assert(state() === 'idle' && $('#preview-caption').textContent.includes('Cancelled'), 'Escape restarted or selected a stage');
     }],
     ['Editing Enter commits first; next press can preview', async () => {
       const field = $('#model'); field.focus(); key('keydown', {}, field); key('keyup', {}, field);
@@ -402,7 +402,7 @@
     ['Settled preview rearms and keeps the last result caption', async () => {
       key('keydown'); await wait(160); key('keyup'); await wait(1800);
       assert(state() === 'idle' && $('#preview-effort').textContent === 'Max', 'Preview did not return to tap stage');
-      assert($('#preview-caption').textContent.includes('上次') && $('#preview-caption').textContent.includes('Medium'), 'Last result was lost');
+      assert($('#preview-caption').textContent.includes('Last hold') && $('#preview-caption').textContent.includes('Medium'), 'Last result was lost');
       const thumb = $('#preview-thumb').getBoundingClientRect();
       const tick = $('#preview-ticks').firstElementChild.getBoundingClientRect();
       assert(Math.abs(thumb.left + thumb.width / 2 - tick.left - tick.width / 2) < 1, 'Reset did not return to first tick');

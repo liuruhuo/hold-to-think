@@ -32,10 +32,10 @@ test('pace uses distinct readings from the same window with a minimum five-minut
 });
 test('overlay distinguishes latest readings and estimates, and omits expired windows', () => {
   const data = {[usage.keys.session]:usage.record(null,14,reset,at), [usage.keys.week]:usage.record(null,80,reset+usage.week,at)};
-  assert.equal(usage.budgetHint(data,at),'短期上次剩余 14%');
+  assert.equal(usage.budgetHint(data,at),'Session · 14% left (last reading)');
   data[usage.keys.session] = usage.record(data[usage.keys.session],10,reset,at+usage.hour);
-  assert.equal(usage.budgetHint(data,at+2*usage.hour),'短期预计剩余 6%');
-  assert.equal(usage.budgetHint(data,reset),'每周上次剩余 80%');
+  assert.equal(usage.budgetHint(data,at+2*usage.hour),'Session · 6% left (estimate)');
+  assert.equal(usage.budgetHint(data,reset),'Weekly · 80% left (last reading)');
   assert.equal(usage.budgetHint(data,reset+usage.week),'');
 });
 test('draft estimates support Chinese, English and long pastes; custom efforts stay unknown', () => {
@@ -43,9 +43,9 @@ test('draft estimates support Chinese, English and long pastes; custom efforts s
   assert.equal(usage.inputTokens('abcd'),1);
   assert.equal(usage.inputTokens('中文草稿'),4);
   assert.equal(usage.inputTokens('字'.repeat(100000)),100000);
-  assert.match(usage.effortHint({effort:'Instant'},'chat'),/共享额度/);
-  assert.doesNotMatch(usage.effortHint({effort:'Instant'},'work'),/免计/);
-  assert.match(usage.effortHint({effort:'custom'},'work'),/待定/);
+  assert.match(usage.effortHint({effort:'Instant'},'chat'),/shared usage/i);
+  assert.doesNotMatch(usage.effortHint({effort:'Instant'},'work'),/outside shared usage/i);
+  assert.match(usage.effortHint({effort:'custom'},'work'),/unknown/);
 });
 test('local activity prunes expired buckets and does not mutate the stored history', () => {
   const saved = usage.addSend([],at);
@@ -99,7 +99,7 @@ test('official reads preserve anchors across rounded countdowns and reject late 
   assert.equal(next.last.reset,reset);
   assert.equal(next.anchor.at,at);
   assert.equal(usage.project(next,at+2*usage.hour).left,60);
-  assert.equal(usage.budgetHint({[usage.keys.session]:next},at+2*usage.hour),'短期官网上次剩余 70%');
+  assert.equal(usage.budgetHint({[usage.keys.session]:next},at+2*usage.hour),'Session · 70% left (last sync)');
   assert.equal(usage.fromPage(next,sample(90,reset),at+1,'session'),null);
   assert.equal(usage.fromPage(next,sample(100,reset-usage.week),at+usage.hour,'session'),null);
   assert.equal(usage.fromPage(next,sample(70,null),at+usage.hour,'session'),null);

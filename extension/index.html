@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Hold to Think · 蓄力设置</title>
+  <title>Hold to Think settings</title>
   <link rel="stylesheet" href="settings.css">
   <script src="core.js" defer></script>
   <script src="usage.js" defer></script>
@@ -15,18 +15,18 @@
 <body>
   <header class="topbar">
     <a class="brand" href="index.html"><span class="brand-key" aria-hidden="true">↵</span> Hold to Think</a>
-    <div class="top-actions"><span id="save-status" role="status">已保存在此设备</span><button class="icon-button" id="theme" aria-label="切换深浅色外观" title="切换外观">◐</button></div>
+    <div class="top-actions"><span id="save-status" role="status">Saved on this device</span><button class="icon-button" id="theme" aria-label="Toggle light or dark theme" title="Toggle theme">◐</button></div>
   </header>
   <main>
-    <div class="page-heading"><div><h1>蓄力设置</h1><p>按住多久，用哪个模型。由你决定。</p></div><label class="enable"><span>启用蓄力</span><input type="checkbox" id="enabled" role="switch" checked><span class="switch" aria-hidden="true"></span></label></div>
+    <div class="page-heading"><div><h1>Hold settings</h1></div><label class="enable"><span>Enable hold to send</span><input type="checkbox" id="enabled" role="switch" checked><span class="switch" aria-hidden="true"></span></label></div>
     <section class="card usage-card" aria-labelledby="usage-heading">
-      <div class="usage-heading"><h2 id="usage-heading">用量预估</h2><a class="usage-link" href="https://chatgpt.com/codex/settings/usage" target="_blank" rel="noopener noreferrer">打开官方用量页 ↗</a></div>
+      <div class="usage-heading"><h2 id="usage-heading">Usage</h2><a class="usage-link" href="https://chatgpt.com/codex/settings/usage" target="_blank" rel="noopener noreferrer">Open ChatGPT usage ↗</a></div>
       <div id="usage-windows" class="usage-windows"></div>
-      <p class="usage-guide">安装扩展后，打开 ChatGPT 用量页即可自动同步到扩展设置。此独立预览可手动校准。</p>
+      <p class="usage-guide">Enter readings manually here. To sync from ChatGPT, open settings from the extension icon.</p>
     </section>
     <template id="usage-window">
       <section class="usage-window">
-        <div class="usage-row"><h3></h3><button type="button" class="text-button" data-edit>校准</button></div>
+        <div class="usage-row"><h3></h3><button type="button" class="text-button" data-edit>Enter reading</button></div>
         <div class="usage-value"></div>
         <progress max="100"></progress>
         <p class="usage-reset"></p><p class="usage-forecast"></p><p class="usage-activity"></p>
@@ -34,101 +34,101 @@
     </template>
     <div class="layout">
       <section class="editor card" aria-labelledby="timeline-heading">
-        <div class="section-heading"><div><h2 id="timeline-heading">你的档位</h2><p>拖动刻度改时长，拖动行尾手柄换顺序。</p></div><button class="subtle-button" id="add">＋ 添加档位</button></div>
-        <div class="profile-switch" role="group" aria-label="编辑哪个界面的档位"><button type="button" id="work-profile" aria-pressed="true">Work</button><button type="button" id="chat-profile" aria-pressed="false">Chat · 日常聊天</button></div>
+        <div class="section-heading"><div><h2 id="timeline-heading">Hold stages</h2><p>Drag a marker to change its time. Drag a row by its handle to reorder.</p></div><button class="subtle-button" id="add">+ Add stage</button></div>
+        <div class="profile-switch" role="group" aria-label="Choose a profile"><button type="button" id="work-profile" aria-pressed="true">Work</button><button type="button" id="chat-profile" aria-pressed="false">Chat</button></div>
         <div class="timeline-area">
-          <div class="timeline" id="timeline" aria-label="可编辑的蓄力时间轴"><div class="rail"></div><div id="markers"></div></div>
-          <div class="ruler"><span>0 s</span><label>显示至 <input id="range" type="number" min="0.1" max="60" step="0.001" value="3" aria-label="时间轴显示范围（秒）"> s</label></div>
+          <div class="timeline" id="timeline" aria-label="Hold duration"><div class="rail"></div><div id="markers"></div></div>
+          <div class="ruler"><span>0 s</span><label>Show up to <input id="range" type="number" min="0.1" max="60" step="0.001" value="3" aria-label="Timeline range in seconds"> s</label></div>
         </div>
-        <div class="stage-list" id="stage-list" aria-label="全部档位"></div>
-        <div class="preset-tools"><button class="subtle-button" id="schemes" aria-haspopup="dialog">推荐方案</button><button class="text-button" id="progressive" title="保留时间，按从弱到强的预设分配模型和推理强度">按强度递增分配</button><button class="text-button" id="undo-progressive" hidden>撤销分配</button></div>
+        <div class="stage-list" id="stage-list" aria-label="All stages"></div>
+        <div class="preset-tools"><button class="subtle-button" id="schemes" aria-haspopup="dialog">Presets</button><button class="text-button" id="progressive" title="Keep the times and assign model and effort pairs in ascending order">Assign by effort</button><button class="text-button" id="undo-progressive" hidden>Undo assignment</button></div>
         <div class="stage-editor">
           <div class="edit-heading">
-            <h3 id="edit-heading">编辑短按档</h3>
-            <span id="tap-option"><label class="enable"><span>使用固定短按档</span><input type="checkbox" id="fixed-tap" role="switch"><span class="switch" aria-hidden="true"></span></label></span>
-            <button id="delete" class="text-button" hidden>删除档位</button>
+            <h3 id="edit-heading">Edit tap</h3>
+            <span id="tap-option"><label class="enable"><span>Use a fixed tap</span><input type="checkbox" id="fixed-tap" role="switch"><span class="switch" aria-hidden="true"></span></label></span>
+            <button id="delete" class="text-button" hidden>Delete stage</button>
           </div>
           <div class="fields">
-            <label>触发时长<div class="time-input"><input id="time" type="number" min="0" max="60000" step="1" aria-describedby="time-hint"><span>ms</span></div></label>
-            <label>模型<input id="model" list="models" autocomplete="off" spellcheck="false"><datalist id="models"></datalist></label>
-            <label>推理强度<input id="effort" list="efforts" autocomplete="off" spellcheck="false"><datalist id="efforts"></datalist></label>
+            <label>Hold time<div class="time-input"><input id="time" type="number" min="0" max="60000" step="1" aria-describedby="time-hint"><span>ms</span></div></label>
+            <label>Model<input id="model" list="models" autocomplete="off" spellcheck="false"><datalist id="models"></datalist></label>
+            <label>Reasoning effort<input id="effort" list="efforts" autocomplete="off" spellcheck="false"><datalist id="efforts"></datalist></label>
           </div>
-          <p class="field-hint" id="time-hint">短按从 0 ms 开始，模型和推理强度均可自定义。</p>
+          <p class="field-hint" id="time-hint">A tap starts at 0 ms.</p>
           <p class="field-error" id="error" role="alert"></p>
         </div>
       </section>
       <aside class="preview-column">
         <section class="preview-card card" aria-labelledby="preview-heading">
-          <div class="section-heading"><h2 id="preview-heading">试一下手感</h2><label class="enable sound-option"><span>档位音效</span><input type="checkbox" id="sound" role="switch"><span class="switch" aria-hidden="true"></span></label></div>
+          <div class="section-heading"><h2 id="preview-heading">Preview</h2><label class="enable sound-option"><span>Sound</span><input type="checkbox" id="sound" role="switch"><span class="switch" aria-hidden="true"></span></label></div>
           <div class="preview-stage">
-            <div class="power-popover" id="power-popover" tabindex="0" aria-label="按住回车或此卡片预览蓄力">
-              <button id="reset-preview" class="icon-button reset" aria-label="重置预览">↺</button>
+            <div class="power-popover" id="power-popover" tabindex="0" aria-label="Hold Enter or press and hold this card to try a stage">
+              <button id="reset-preview" class="icon-button reset" aria-label="Reset preview">↺</button>
               <div class="power-effort" id="preview-effort">Medium</div>
               <div class="power-model" id="preview-model"></div>
               <div class="power-rail"><div class="power-fill" id="preview-fill"></div><div class="power-ticks" id="preview-ticks"></div><div class="power-thumb" id="preview-thumb"></div></div>
               <p id="preview-cost"></p>
             </div>
-            <div class="preview-caption" id="preview-caption" role="status">按住回车，松手选中当前档</div>
+            <div class="preview-caption" id="preview-caption" role="status">Release to select a stage</div>
           </div>
-          <button id="try" class="try-button"><span class="enter-key" aria-hidden="true">↵</span><span>按住回车试一下</span></button>
-          <p class="try-hint">直接按住回车，或按住上方卡片。<br>松手查看结果，Esc 取消。</p>
+          <button id="try" class="try-button"><span class="enter-key" aria-hidden="true">↵</span><span>Hold Enter to try</span></button>
+          <p class="try-hint">You can also press and hold the card. Press Esc to cancel.</p>
           <details id="timing-trial" class="timing-trial">
-            <summary>对比手动选档用时</summary>
+            <summary>Compare with the model picker</summary>
             <p id="trial-target"></p>
-            <p class="trial-hint">从短按档出发，打开下拉框开始计时，选中目标即结束。再按住回车试同一档。</p>
-            <div class="trial-pickers"><label>模型<select id="trial-model"></select></label><label>推理强度<select id="trial-effort"></select></label></div>
+            <p class="trial-hint">Open a menu and select the target below. Then hold Enter to reach the same stage.</p>
+            <div class="trial-pickers"><label>Model<select id="trial-model"></select></label><label>Reasoning effort<select id="trial-effort"></select></label></div>
             <div class="trial-results" role="status">
-              <span>手动选档 <b id="trial-manual">—</b></span><span>实际按住 <b id="trial-hold">—</b></span>
+              <span>Menu time <b id="trial-manual">—</b></span><span>Hold time <b id="trial-hold">—</b></span>
               <p id="trial-difference"></p>
             </div>
-            <button type="button" class="text-button" id="trial-reset">重新对比</button>
+            <button type="button" class="text-button" id="trial-reset">Try again</button>
           </details>
-          <div class="color-tools"><span>主题色</span><div><button type="button" id="auto-color" class="text-button">跟随 ChatGPT</button><label class="swatch" title="选择自定义主题色"><input type="color" id="accent" aria-label="自定义主题色"></label></div></div>
+          <div class="color-tools"><span>Accent color</span><div><button type="button" id="auto-color" class="text-button">Match ChatGPT</button><label class="swatch" title="Choose an accent color"><input type="color" id="accent" aria-label="Custom accent color"></label></div></div>
         </section>
-        <div class="note"><span aria-hidden="true">↳</span><p>每次从短按档开始。<br>预览仅演示选档，不会发送消息。</p></div>
+
       </aside>
     </div>
-    <footer class="settings-footer"><p id="platform-note">设置保存在当前浏览器，可导出给另一端使用。</p><div><button class="text-button" id="import">导入设置</button><button class="text-button" id="export">导出设置 ↗</button></div></footer>
+    <footer class="settings-footer"><p id="platform-note">Export your settings to use them on another device.</p><div><button class="text-button" id="import">Import settings</button><button class="text-button" id="export">Export settings ↗</button></div></footer>
     <input type="file" id="import-file" accept="application/json,.json" hidden>
-    <details class="help"><summary>共享额度与 Instant</summary><p>各档位如何计入额度，以账号的用量页面和 OpenAI 的说明为准。<a href="https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-usage-limits" target="_blank" rel="noopener noreferrer">共享用量官方说明 ↗</a></p></details>
-    <details class="help"><summary>安装与连接</summary><p>Chrome / Edge 在扩展管理中打开开发者模式，选择「加载已解压的扩展程序」，加载本项目的 extension 文件夹。扩展仅在 chatgpt.com 上运行。</p><p>网页适配会通过可见的模型控件选择档位，确认模型与强度后发送。未识别的界面会保留草稿并提示原因。</p><p id="desktop-note">macOS 版提供同一套设置和试按界面。桌面实际发送接入待验证，当前构建不拦截其他应用的回车键。</p></details>
+    <details class="help"><summary>How shared usage works</summary><p><a href="https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-usage-limits" target="_blank" rel="noopener noreferrer">OpenAI’s guide to ChatGPT and Codex usage ↗</a></p></details>
+    <details class="help"><summary>Installation</summary><p>In Chrome or Edge, open Extensions, turn on Developer mode, and use Load unpacked to select the extension folder. Refresh chatgpt.com.</p><p>If ChatGPT can’t switch to your chosen stage, your message stays in the composer.</p><p id="desktop-note">The Mac app edits and previews settings. Install the browser extension to send messages on ChatGPT.</p></details>
   </main>
   <dialog id="usage-dialog" aria-labelledby="usage-dialog-heading">
     <form id="usage-form">
-      <h2 id="usage-dialog-heading">校准用量</h2>
-      <p class="usage-guide">填写同一账号此刻显示的读数，重置时间使用本地时区。</p>
+      <h2 id="usage-dialog-heading">Enter a usage reading</h2>
+      <p class="usage-guide">Copy the numbers from your account’s usage page. Enter the reset time in your local time zone.</p>
       <div class="usage-fields">
-        <label>剩余比例（%）<input id="usage-left" type="number" step="0.1" min="0" max="100" required></label>
-        <label>下次重置时间<input id="usage-reset" type="datetime-local" required></label>
+        <label>Remaining (%)<input id="usage-left" type="number" step="0.1" min="0" max="100" required></label>
+        <label>Next reset<input id="usage-reset" type="datetime-local" required></label>
       </div>
       <p id="usage-error" class="field-error" role="alert"></p>
-      <div class="dialog-actions"><button type="button" class="text-button" id="usage-clear">清除此周期</button><button type="button" class="text-button" id="usage-cancel">取消</button><button type="submit" class="subtle-button" id="usage-save">记录读数</button></div>
+      <div class="dialog-actions"><button type="button" class="text-button" id="usage-clear">Clear reading</button><button type="button" class="text-button" id="usage-cancel">Cancel</button><button type="submit" class="subtle-button" id="usage-save">Save reading</button></div>
     </form>
   </dialog>
   <dialog id="scheme-dialog" aria-labelledby="scheme-heading">
-    <h2 id="scheme-heading">推荐方案</h2>
-    <div id="scheme-choices" role="group" aria-label="选择方案"></div>
+    <h2 id="scheme-heading">Presets</h2>
+    <div id="scheme-choices" role="group" aria-label="Choose a preset"></div>
     <p id="scheme-times" aria-live="polite"></p>
-    <ol id="scheme-preview" aria-label="方案档位"></ol>
-    <div class="dialog-actions"><button id="scheme-cancel" class="text-button">取消</button><button id="scheme-apply" class="subtle-button">应用方案</button></div>
+    <ol id="scheme-preview" aria-label="Preset stages"></ol>
+    <div class="dialog-actions"><button id="scheme-cancel" class="text-button">Cancel</button><button id="scheme-apply" class="subtle-button">Apply preset</button></div>
   </dialog>
   <dialog id="custom-stage" aria-labelledby="custom-heading">
     <form id="custom-form">
-      <h2 id="custom-heading">添加自定义档位</h2>
-      <p>当前时间轴没有可补的递增预设。请选择一个未使用的组合。</p>
+      <h2 id="custom-heading">Add a custom stage</h2>
+      <p>Choose a model and effort pair you haven’t used yet.</p>
       <div class="fields">
-        <label>时长（ms）<input id="custom-time" type="number" min="1" max="60000" step="1" required></label>
-        <label>模型<input id="custom-model" list="models" required></label>
-        <label>推理强度<input id="custom-effort" list="efforts" required></label>
+        <label>Hold time (ms)<input id="custom-time" type="number" min="1" max="60000" step="1" required></label>
+        <label>Model<input id="custom-model" list="models" required></label>
+        <label>Reasoning effort<input id="custom-effort" list="efforts" required></label>
       </div>
       <p id="custom-error" class="field-error" role="alert"></p>
-      <div class="dialog-actions"><button type="button" class="text-button" id="custom-cancel">取消</button><button class="subtle-button" type="submit">添加档位</button></div>
+      <div class="dialog-actions"><button type="button" class="text-button" id="custom-cancel">Cancel</button><button class="subtle-button" type="submit">Add stage</button></div>
     </form>
   </dialog>
   <dialog id="space-stage" aria-labelledby="space-heading" aria-describedby="space-description">
-    <h2 id="space-heading">给新档位留出松手时间</h2>
+    <h2 id="space-heading">Make room for a stage</h2>
     <p id="space-description"></p>
-    <div class="dialog-actions"><button type="button" class="text-button" id="space-cancel">取消</button><button type="button" class="text-button" id="space-manual">手动设置</button><button type="button" class="subtle-button" id="space-apply">添加并顺延</button></div>
+    <div class="dialog-actions"><button type="button" class="text-button" id="space-cancel">Cancel</button><button type="button" class="text-button" id="space-manual">Set time manually</button><button type="button" class="subtle-button" id="space-apply">Add and shift later stages</button></div>
   </dialog>
 </body>
 </html>

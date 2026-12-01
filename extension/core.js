@@ -10,14 +10,14 @@
   // Add intermediate levels before widening the range on either end.
   const preferred = [1, 11, 9, 2, 10, 8, 3, 4, 7, 5, 0, 6];
   const suggestedGap = 110;
-  const currentChatModel = '当前 Chat 模型';
+  const currentChatModel = 'Current Chat model';
   const chatLevels = ['Instant', 'Medium', 'High', 'Extra High'];
   const localizedLevels = new Map([['即时','Instant'],['即时回复','Instant'],['即时回答','Instant'],['中','Medium'],['中等','Medium'],['高','High'],['超高','Extra High'],['极高','Extra High']]);
   function chatLevel(value) {
     const text = String(value || '').trim();
     return localizedLevels.get(text) || chatLevels.find(name => sameLabel(name, text)) || text;
   }
-  const chatScheme = { name: '日常聊天', stages: [0, 270, 490, 730].map((ms, i) => ({
+  const chatScheme = { name: 'Everyday chat', stages: [0, 270, 490, 730].map((ms, i) => ({
     id: 'chat-' + i, ms, model: currentChatModel, effort: chatLevels[i],
   })) };
   const defaults = {
@@ -36,10 +36,10 @@
     ],
   };
   const schemes = [
-    { name: '系统默认', stages: defaults.stages },
-    { name: '快速切换', levels: [[0, sol, 'Medium'], [220, sol, 'High'], [460, astra, 'Extra High']] },
-    { name: '深度推理', levels: [[0, sol, 'High'], [300, astra, 'Extra High'], [600, astra, 'Max'], [920, astra, 'Ultra']] },
-    { name: '六档渐进', levels: [[0, sol, 'Medium'], [240, sol, 'High'], [460, sol, 'Extra High'], [680, astra, 'High'], [900, astra, 'Max'], [1140, astra, 'Ultra']] },
+    { name: 'Default', stages: defaults.stages },
+    { name: 'Quick switch', levels: [[0, sol, 'Medium'], [220, sol, 'High'], [460, astra, 'Extra High']] },
+    { name: 'Deep reasoning', levels: [[0, sol, 'High'], [300, astra, 'Extra High'], [600, astra, 'Max'], [920, astra, 'Ultra']] },
+    { name: 'Six stages', levels: [[0, sol, 'Medium'], [240, sol, 'High'], [460, sol, 'Extra High'], [680, astra, 'High'], [900, astra, 'Max'], [1140, astra, 'Ultra']] },
   ].map(({ name, stages, levels }) => ({
     name, stages: stages || levels.map(([ms, model, effort], i) => ({ id: 'level-' + i, ms, model, effort })),
   }));
@@ -53,32 +53,35 @@
 
   function readConfig(input) {
     if (!input || input.version !== 1 || typeof input.enabled !== 'boolean' || !Array.isArray(input.stages) || !input.stages.length) {
-      throw new Error('请选择有效的 Hold to Think 设置文件。');
+      throw new Error('Choose a Hold to Think settings file.');
     }
     if (input.accent != null && (typeof input.accent !== 'string' || !/^#[0-9a-f]{6}$/i.test(input.accent))) {
-      throw new Error('主题色须为六位十六进制颜色。');
+      throw new Error('Use a six-digit hex color.');
     }
     const chatStages = readStages(input.chatStages === undefined ? chatScheme.stages : input.chatStages);
+    for (const stage of chatStages) {
+      if (stage.model === '当前 Chat 模型') stage.model = currentChatModel;
+    }
     checkUnique(chatStages, stage => JSON.stringify([normalizeLabel(stage.model), normalizeLabel(chatLevel(stage.effort))]));
     const fixedTap = input.fixedTap === undefined ? defaults.fixedTap : input.fixedTap;
-    if (typeof fixedTap?.chat !== 'boolean' || typeof fixedTap?.work !== 'boolean') throw new Error('短按设置须分别指定 Chat 和 Work 的行为。');
+    if (typeof fixedTap?.chat !== 'boolean' || typeof fixedTap?.work !== 'boolean') throw new Error('Set the tap behavior for both Chat and Work.');
     return { version: 1, presetRevision: defaults.presetRevision, enabled: input.enabled, fixedTap:{ chat:fixedTap.chat, work:fixedTap.work }, sound: input.sound === true, accent: input.accent?.toLowerCase() ?? null, stages: readStages(input.stages), chatStages };
   }
   function readStages(items) {
-    if (!Array.isArray(items) || !items.length) throw new Error('请至少保留一个档位。');
+    if (!Array.isArray(items) || !items.length) throw new Error('Keep at least one stage.');
     const ids = new Set();
     const times = new Set();
     const stages = items.map(stage => {
-      if (!stage || typeof stage.id !== 'string' || !stage.id || ids.has(stage.id)) throw new Error('档位标识重复或无效。');
-      if (!Number.isSafeInteger(stage.ms) || stage.ms < 0 || stage.ms > 60000) throw new Error('时长须为 0–60000 ms 的整数。');
-      if (times.has(stage.ms)) throw new Error('两个档位的触发时长不能相同。');
-      if (typeof stage.model !== 'string' || !stage.model.trim() || stage.model.length > 100) throw new Error('请填写模型名称。');
-      if (typeof stage.effort !== 'string' || !stage.effort.trim() || stage.effort.length > 60) throw new Error('请填写推理强度。');
+      if (!stage || typeof stage.id !== 'string' || !stage.id || ids.has(stage.id)) throw new Error('Each stage needs a unique ID.');
+      if (!Number.isSafeInteger(stage.ms) || stage.ms < 0 || stage.ms > 60000) throw new Error('Enter a whole number from 0 to 60000 ms.');
+      if (times.has(stage.ms)) throw new Error('Each stage needs a different hold time.');
+      if (typeof stage.model !== 'string' || !stage.model.trim() || stage.model.length > 100) throw new Error('Enter a model name (up to 100 characters).');
+      if (typeof stage.effort !== 'string' || !stage.effort.trim() || stage.effort.length > 60) throw new Error('Enter a reasoning effort (up to 60 characters).');
       ids.add(stage.id);
       times.add(stage.ms);
       return { id: stage.id, ms: stage.ms, model: stage.model.trim(), effort: stage.effort.trim() };
     }).sort((a, b) => a.ms - b.ms);
-    if (stages[0].ms !== 0) throw new Error('需要保留一个 0 ms 的短按档位。');
+    if (stages[0].ms !== 0) throw new Error('Keep a tap stage at 0 ms.');
     return stages;
   }
 
@@ -92,7 +95,7 @@
     const seen = new Map();
     for (const stage of stages) {
       const key = keyFor(stage);
-      if (seen.has(key)) throw new Error(`该组合已用于${formatTime(seen.get(key))}档。请选择其他模型或推理强度。`);
+      if (seen.has(key)) throw new Error(`This pair is already used at ${formatTime(seen.get(key))}. Choose another model or effort.`);
       seen.set(key, stage.ms);
     }
   }
@@ -150,7 +153,7 @@
   }
   function resolveStage(stage, surface, fixedTap) {
     if (stage.ms === 0 && !fixedTap) {
-      return { ...stage, usePageSelection:true, model:surface.model || '当前模型', effort:surface.effort || '当前推理强度' };
+      return { ...stage, usePageSelection:true, model:surface.model || 'Current model', effort:surface.effort || 'Current effort' };
     }
     if (surface.name === 'chat' && stage.model === currentChatModel && surface.model) {
       return { ...stage, model:surface.model };
@@ -199,12 +202,12 @@
     return previous <= 60000 ? planned : null;
   }
   function progressiveStages(stages) {
-    if (stages.length > curve.length) throw new Error(`递增预设共有 ${curve.length} 个不同组合；更多档位请逐档自定义。`);
+    if (stages.length > curve.length) throw new Error(`The preset has ${curve.length} unique pairs. Set additional stages individually.`);
     const ranks = preferred.slice(0, stages.length).sort((a, b) => a - b);
     return stages.map((stage, index) => ({ ...stage, ...curve[ranks[index]] }));
   }
   function formatTime(ms) {
-    return ms === 0 ? '短按' : `${Number((ms / 1000).toFixed(3))} s`;
+    return ms === 0 ? 'Tap' : `${Number((ms / 1000).toFixed(3))} s`;
   }
   function normalizeLabel(value) {
     return String(value ?? '').trim().toLowerCase().replace(/[‐‑]/g, '-').replace(/^gpt[\s-]*(?=\d)/, '').replace(/^(?:extra[\s-]*high|xhigh)$/, 'extrahigh').replace(/^low$/, 'light').replace(/[\s·›→-]/g, '');

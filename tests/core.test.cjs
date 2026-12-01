@@ -13,7 +13,7 @@ test('page-following taps migrate per profile, preserve fixed choices, and use t
   config.fixedTap.work = true;
   assert.deepEqual(core.restore(JSON.parse(JSON.stringify(config))),config);
   assert.deepEqual(core.resolveStage(config.stages[0],work,true),saved.stages[0]);
-  assert.throws(() => core.validate({...saved,fixedTap:{work:'yes'}}),/短按/);
+  assert.throws(() => core.validate({...saved,fixedTap:{work:'yes'}}),/tap/);
 });
 
 test('old configs gain a separate chat profile; custom mappings round-trip independently', () => {
@@ -26,8 +26,8 @@ test('old configs gain a separate chat profile; custom mappings round-trip indep
   assert.deepEqual(core.restore(JSON.parse(JSON.stringify(core.validate(config)))), config);
   assert.equal(core.chatScheme.stages[1].ms, 270);
   config.chatStages[1].effort = '高';
-  assert.throws(() => core.validate(config), /已用于/);
-  assert.throws(() => core.validate({ ...config, chatStages:[] }), /至少/);
+  assert.throws(() => core.validate(config), /already used/);
+  assert.throws(() => core.validate({ ...config, chatStages:[] }), /at least/);
 });
 
 test('built-in schemes are valid, unique and progressive; moving choices preserves every time slot', () => {
@@ -95,12 +95,12 @@ test('old eight-slot plateau is repaired on load; explicit duplicates and equiva
   assert.deepEqual(core.validate(result), result);
   assert.deepEqual(core.restore(result), result);
   assert.equal(result.stages.at(-1).effort, 'Ultra');
-  assert.throws(() => core.validate(saved), /已用于/);
+  assert.throws(() => core.validate(saved), /already used/);
   for (const [first, later] of [
     [{model:'GPT-6.2 Sol',effort:'Extra High'}, {model:'6.2-sol',effort:'xhigh'}],
     [{model:'Instant',effort:'High'}, {model:'Instant',effort:'Default'}],
   ]) {
-    assert.throws(() => core.validate({ ...saved, stages:[{...stages[0],...first},{...stages[1],...later}] }), /已用于/);
+    assert.throws(() => core.validate({ ...saved, stages:[{...stages[0],...first},{...stages[1],...later}] }), /already used/);
   }
 });
 test('threshold boundaries use the last reached stage, including a tap and overshoot', () => {
@@ -176,4 +176,22 @@ test('saved factory choices upgrade to 6.2 without resetting custom thresholds, 
   // Explicitly importing an old preset or choosing the old model again pins it.
   assert.deepEqual(core.restore(core.validate(saved)).stages, saved.stages);
   assert.equal(saved.stages[0].model, 'GPT-6.1 Sol');
+});
+
+test('legacy current-model labels follow the page after storage restore and JSON import', () => {
+  const config = structuredClone(core.defaults);
+  const legacy = '当前 Chat 模型';
+  config.chatStages[0].model = legacy;
+  config.chatStages[1].model = 'My custom model';
+  config.stages[1].model = legacy;
+  for (const read of [core.restore, core.validate]) {
+    const migrated = read(config);
+    assert.equal(migrated.chatStages[0].model, core.currentChatModel);
+    assert.equal(core.resolveStage(migrated.chatStages[0], {name:'chat', model:'Page model'}, true).model, 'Page model');
+    assert.equal(migrated.chatStages[1].model, 'My custom model');
+    assert.equal(migrated.stages[1].model, legacy);
+  }
+  config.chatStages[1].model = core.currentChatModel;
+  config.chatStages[1].effort = config.chatStages[0].effort;
+  assert.throws(() => core.validate(config), /already used/);
 });

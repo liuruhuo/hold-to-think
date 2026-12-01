@@ -1,108 +1,72 @@
 # Hold to Think
 
-按住回车选择模型和推理强度，松开发送。每一档的时间、模型和推理强度都能自定义，短按也可以是 Astra · Max。
+Hold to Think is a Chrome and Edge extension that gives ChatGPT a keyboard shortcut for switching models and reasoning effort. Tap Enter to send with the settings you already picked. Hold Enter to move through your presets. The bar shows which model and effort you’ll get if you release now. Press Esc to keep editing.
 
-## 当前状态
+[Download the extension](https://github.com/liuruhuo/hold-to-think/releases/latest/download/Hold-to-Think-extension.zip) · [Latest release](https://github.com/liuruhuo/hold-to-think/releases/latest)
 
-浏览器扩展 0.4.1 支持 ChatGPT 的 Chat 和 Work 输入框。轻按回车默认使用网页当前选中的模型和推理强度，松手即触发发送按钮。按住达到下一个档位才按配置换档。空输入框可以试按。
+## Why build this for ChatGPT and Codex?
 
-如果想让轻按始终使用指定组合，在设置中选择 Chat 或 Work，点「短按」，打开「使用固定短按档」。两个界面可以分别设置。升级后，原有模型、强度和时间都保存在设置内，打开开关即可恢复之前的短按组合。
+OpenAI’s December 2026 rollout gives ChatGPT and Codex a shared, token-based usage allowance on Plus, Pro, and Business. A reasoning-heavy chat can draw from the same allowance you use for coding. Hold to Think lets you send a quick question with your usual settings, then choose deeper reasoning for a harder prompt without opening the model picker. You can also check how much of your allowance was left the last time you opened the usage dashboard. [OpenAI’s guide to ChatGPT and Codex usage limits](https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-usage-limits)
 
-通过「加载已解压的扩展程序」安装后，更新本地文件时请在 Chrome 扩展管理页点击 Hold to Think 卡片上的重新加载按钮，再刷新 ChatGPT 标签页。
+## Install on Chrome or Edge
 
-Chat「日常聊天」沿用会话当前的模型，按住 0.27、0.49、0.73 秒分别进入 Medium、High、Extra High。打开固定短按档后，该方案的轻按组合默认使用 Instant。Plus 用户可以在「推荐方案」选「Plus · 三档」，0.49 秒到 High。Work 默认长按可到 GPT-6.2 Astra · Ultra。各档可用性取决于账号和工作区。[ChatGPT 模型与思考档位](https://help.openai.com/en/articles/20001354-gpt-6-and-other-models-in-chatgpt)
+1. Download and unzip the [browser extension](https://github.com/liuruhuo/hold-to-think/releases/latest/download/Hold-to-Think-extension.zip).
+2. Open `chrome://extensions` or `edge://extensions`, turn on **Developer mode**, and click **Load unpacked**.
+3. Select the extracted `extension` folder containing `manifest.json`. Refresh your ChatGPT tab.
+4. Open Hold to Think from the extensions menu to edit your stages. You can try the shortcut on an empty ChatGPT composer without sending anything.
 
-各档位如何计入额度，以账号的用量页面和 OpenAI 的说明为准。[共享用量官方说明](https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-usage-limits)
+To update, replace the files in the folder you loaded, click **Reload** on the extension, and refresh ChatGPT.
 
-- 设置编辑器可运行，包括刻度拖动、精确时间输入、档位增删、任意模型和强度名称、即时试按、本地保存及 JSON 导入导出。
-- 浏览器扩展会读取页面当前选中的模型和强度。请求的档位超出原生滑块上限时，扩展会保留草稿并显示原因。
-- macOS 应用提供独立设置编辑器与试按界面。实际在 ChatGPT 中选档发送，请安装浏览器扩展。
-- 浏览器和 macOS 通过导入导出共用配置。当前没有自动跨端同步。
+## How do I change ChatGPT reasoning effort with Enter?
 
-## 用量预估
+The default hold times work like this. A tap respects a model or effort you’ve already selected on the page.
 
-在装有扩展的浏览器里打开 ChatGPT「设置 → 用量」或从扩展设置点击「打开官方用量页」。扩展在该面板可见时，自动读取中英文界面上的短期和每周额度，把剩余比例、重置时间与读取时间保存在此浏览器。标为已用的百分比会换算成剩余量，倒计时换算出的重置时间标为约数。页面只提供一个周期时，扩展只更新该周期；只提供百分比时，可以先显示余额。关闭用量页后显示上次同步的读数。 [官方用量页](https://chatgpt.com/codex/settings/usage)
+| Release after | Chat | Work |
+| --- | --- | --- |
+| Tap | Current model and effort | Current model and effort |
+| 270 ms | Current model · Medium | GPT-6.2 Sol · High |
+| 490 ms | Current model · High | GPT-6.2 Astra · Extra High |
+| 730 ms | Current model · Extra High | GPT-6.2 Astra · Ultra |
 
-同一周期内至少间隔 5 分钟、且剩余量下降的两次读数可用于预测用尽时间。无法识别的卡片可以手动校准。切换账号请先清除旧账号读数。独立 HTML 预览和 macOS 编辑器使用各自的存储，浏览器里的自动读数可在扩展图标打开的设置页查看。
+Click a marker to edit its model and reasoning effort. Drag the marker to change the hold time, or type an exact value in milliseconds. Drag a row by its handle to move that model and effort to another time. Chat and Work have separate profiles. If you want a tap to always send with a particular pair, select the tap stage and switch on **Use a fixed tap**.
 
-蓄力浮层显示当前草稿的输入 token 粗估，跨档时更新推理开销提示。未发送的回复、对话历史、附件、工具和后台推理都会影响实际用量，无法从草稿精确推算本次扣额。共享额度方案下的 Instant Chat 会单独标注。[OpenAI 用量说明](https://help.openai.com/en/articles/20001625-understanding-chatgpt-and-codex-usage-limits)
+**Presets** includes shorter holds and a three-stage Chat profile for Plus. **Preview** lets you try the timing or compare it with picking the same stage from a menu. The bar follows ChatGPT’s accent color by default. You can choose a color or turn on sound in settings.
 
-下方次数统计只覆盖此浏览器中通过扩展触发的发送，按最近 5 小时和 7 天汇总。手动点击网页发送、其他设备和 Codex 的使用都不会增加这个次数。扩展本地只存校准读数和按分钟汇总的次数，不保存草稿或网址。校准记录独立于档位配置，不随 JSON 导出。
+To fine-tune a preset:
 
-## 本地预览
+- Select a timeline marker and press Left or Right to move it by 10 ms. Hold Shift for 100 ms steps. The time field accepts whole milliseconds up to 60,000.
+- Select a row handle and press Up or Down to reorder the choices. **Assign by effort** puts progressively stronger pairs on the existing Work times. Use **Undo assignment** to get your choices back.
+- Each stage needs a distinct time and model/effort pair. If a suggested stage needs more room, the editor shows which times would move before you apply it.
 
-需要 Node.js 20 或更高版本，无需安装依赖。
+The extension uses the controls available to your account on chatgpt.com. If the requested stage is unavailable, your draft stays in the composer. Shift + Enter still inserts a line break, and Enter still confirms a selection while you’re using an input method. [Models and thinking levels in ChatGPT](https://help.openai.com/en/articles/20001354-gpt-6-and-other-models-in-chatgpt)
 
-```sh
-node tools/serve.cjs
-# http://127.0.0.1:4186
-```
+## How do I check my shared ChatGPT and Codex usage limits?
 
-使用 `PORT=4196 node tools/serve.cjs` 可更换端口。
+Open ChatGPT’s **Settings → Usage** in the browser where you installed the extension. Hold to Think reads the remaining percentage and reset time for each session or weekly limit shown on that page. It recognizes English and Chinese dashboard labels. Open the extension settings to see the readings and when they were taken. Revisit the dashboard to refresh them. [Open the ChatGPT usage dashboard](https://chatgpt.com/codex/settings/usage)
 
-## 浏览器安装
+Two readings at least five minutes apart within the same reset window can show a trend. If the balance dropped, Hold to Think estimates when you’ll reach the limit at that pace. The dashboard reading stays visible alongside the forecast. If a reset time is missing, the extension shows the balance it found. You can also enter a reading manually.
 
-先从仓库的 **Code → Download ZIP** 下载并解压源码，找到包含 `manifest.json` 的 `extension` 文件夹。
+The small token count in the composer estimates the text of the current draft. Responses, attachments, conversation history, and tool use can all affect what OpenAI actually counts. The send counter covers messages sent through this extension in this browser over the past five hours or seven days.
 
-1. 打开 Chrome 的 `chrome://extensions` 或 Edge 的 `edge://extensions`。
-2. 开启开发者模式，选择「加载已解压的扩展程序」，加载本项目的 `extension` 目录。
-3. 点击扩展图标打开设置。导入预览页导出的 JSON，即可继续使用相同档位。
-4. 刷新 ChatGPT 网页，在支持模型与推理强度选择的界面输入消息，按住回车，松手发送。
+## Where is my data stored?
 
-在 Chat 档位的模型栏选择「当前 Chat 模型」即可沿用页面选择，也可以填写页面提供的具体模型。在思考强度栏填写 Instant、Medium、High 等档位。Work 继续支持已有的模型与强度名称。旧配置载入时会自动补上日常聊天方案。导出文件包含两套档位。
+Settings, usage readings, and aggregate send counts stay on this device. Hold to Think reads the draft in the composer to estimate its size and uses ChatGPT’s own send button. It doesn’t save drafts, ask for an API key, or send usage data to a separate server. If you switch ChatGPT accounts in the same browser profile, clear the previous account’s readings in settings.
 
-扩展仅申请本地设置存储和 chatgpt.com 页面脚本访问，不使用 API key、不建立远程服务。设置保存在扩展本地存储。消息通过当前网页的发送按钮提交。
+**Export settings** and **Import settings** transfer your stages, accent color, and sound preference. Usage readings stay with the browser profile. The [macOS download](https://github.com/liuruhuo/hold-to-think/releases/latest/download/Hold-to-Think-macOS.zip) is a standalone settings editor and preview. Install the browser extension to use the shortcut on chatgpt.com.
 
-## macOS 构建
+## Development
 
-需要 Xcode Command Line Tools。应用为当前 Mac 架构构建并本地临时签名。
-
-```sh
-bash macos/build.sh
-# 解压 dist/Hold-to-Think-macOS.zip，再打开 Hold to Think.app
-```
-
-## 操作规则
-
-- 拖动档位行末的六点手柄可以交换各时间点上的固定组合。启用固定短按档后，把末档拖到第一行，就能在短按时使用它。手柄获得焦点后，上下方向键移动，按住回车试按。拖动中按 Esc 可取消。
-- 在「推荐方案」中点选「系统默认」「快速切换」「深度推理」或「六档渐进」可预览整套时间、模型和强度。点「应用方案」后可立即试按，也可点「撤销方案」找回之前的档位。
-- 系统默认从短按开始，在 0.27、0.49、0.73 秒升档。快速切换、深度推理和六档渐进分别在 0.46、0.92、1.14 秒到末档。预览方案时可和当前配置的满档时间对照。已有配置继续使用保存的时间点。
-- 在试按区展开「对比手动选档用时」，用本地下拉框从短按组合切到末档，再按住回车试同一档。两次用时分别从首次操作下拉框到选中目标、从按下回车到松手计算。完成后显示差值，计时结果仅用于本次试按。
-- 「主题色」默认跟随 ChatGPT 网页的发送按钮和深浅色外观。扩展设置页可使用最近读取的页面配色，独立预览和 Mac 设置页使用系统深浅色。点击色块可自选蓄力条颜色，点「跟随 ChatGPT」恢复自动配色。自定义颜色会随设置导入导出。
-- 自动加档时，优先在有空间的位置补上递增强度。建议插入的刻度两侧各留至少 110 ms。若需顺延后面的时间点，先显示受影响的档数和新满档时间，确认后可撤销。通过「手动设置」仍可按 1 ms 自定时长。
-- 「按强度递增分配」将现有时间点套用从 Sol · Medium 到 Astra · Ultra 的预设。预设最多提供 12 种不同组合，先 Sol、后 Astra，同一模型内强度递增。每个组合只出现一次。可立即撤销，或继续逐档自定义。
-- 读取含重复组合的旧设置时，常用递增预设会在原时间点重新分配。混合自定义设置会保留每种组合的首次出现，用未占用的预设替换重复项；预设全部用尽后合并剩余重复项。主动导入含有重复组合的文件会提示冲突。
-
-- 0 ms 是短按时间点，打开「使用固定短按档」即可编辑它的模型和强度。
-- 其余时间点支持 1–60000 ms，重复时间或重复的模型与强度组合会报错。拖动按 10 ms 吸附，重叠时移到最近的可用毫秒。
-- 拖动时按 Esc 可恢复原时长。可以把刻度拖过另一档。模型和强度跟随档位移动，按时长重新排序。
-- 选中刻度后，左右方向键按 10 ms 调整，Shift + 方向键按 100 ms 调整。
-- 时间轴范围在拖动中固定，通过「显示至」改变。试按进度的末端对应最后一档。
-- 非输入状态下直接按住回车即可试按，也可按住预览卡片或按钮。编辑字段时第一次回车确认输入，下一次回车试按。
-- 按下时圆头的接触阴影加深，填充前沿和圆头一起匀速前进。接近下一档时，轨道下沿对应位置的短线逐渐显现，到点时短暂停留再淡出。上方立即显示松手会选中的模型和强度，试按区下方提示下一档。满档后槽内的反光稳定下来。
-- 圆头里的细环显示距下一档的进度。每个自定义时间段对应一圈，满档时整圈停住。松手落到选中的刻度后，对勾分两笔出现。
-- 「档位音效」默认关闭。打开后，跨档时会有短促的刻度声，音高随档位上升。松手落定时有一声较低的确认音。此选项随设置保存与导出。
-- 松手后圆头落到选中的刻度，1.2 秒后平滑回到起点；下方保留上次结果。连续按下会立即开始新一次蓄力。Esc、窗口失焦和页面隐藏都会取消。
-- 网页扩展忽略中文输入法组合输入、Shift + Enter 和带修饰键的回车。按下与松手按输入事件的时间戳计时。每次从 0 ms 开始。重复 keydown 不会重复发送。
-- 切换期间禁止重复提交，Esc 可取消。草稿或对话变化会中止，切换失败保留草稿。
-- 启用系统「减少动态效果」时，圆头位置和文字依然实时更新，松手直接落到所选刻度。
-
-## 动效参考
-
-- Apple 用锁屏手电筒演示按下时如何暗示「继续按就会触发」。这里把提示放在接触阴影和下一刻度的明暗上。[Designing Fluid Interfaces](https://developer.apple.com/videos/play/wwdc2018/803/)
-- Emil Kowalski 的对比滑块示范了如何让可见边界与输入位置同步。在蓄力条里，圆头中心和墨色填充右缘共用同一个位置。[The Magic of Clip Path](https://emilkowal.ski/ui/the-magic-of-clip-path)
-- web.dev 的教程演示了用位移和透明度动画减少逐帧布局与绘制。这里先画好填充和反光，按住时移动图层，跨档时只改变短线的透明度。[How to create high-performance CSS animations](https://web.dev/articles/animations-guide)
-
-## 开发与验证
+The extension uses plain JavaScript. The local preview and unit tests need Node.js 20 or later and have no package dependencies.
 
 ```sh
 node --test tests/*.test.cjs
+node tools/serve.cjs
 ```
 
-启动预览服务后，打开 `/tests/harness.html` 并点击 Run checks。浏览器检查使用本地模拟控件，覆盖 Chat 连续强弱切换、中文滑块、合并菜单、不可用档位、自定义 Chat 模型，以及 Work 选档、输入法、取消和草稿变化。
+Open [the local settings preview](http://127.0.0.1:4186). Under `/tests/`, open `harness.html` to exercise the Chat and Work controls, `motion.html` to test the settings and keyboard interactions, or `usage-page.html` to test dashboard parsing. The browser tests use local fixtures.
 
-`/tests/motion.html` 使用独立的设置副本，覆盖两套档位的编辑与试按、Plus 三档方案、密集档位、导入与撤销、手动选档计时、排序、主题色、蓄力动画、松手落点、输入法与自动复位。音效通过离线音频渲染验证。
+To build the Mac editor for your Mac’s architecture, install Xcode Command Line Tools and run `bash macos/build.sh`. The locally signed app is packaged in `dist/Hold-to-Think-macOS.zip`.
 
-`extension/core.js` 定义配置格式、边界判断和存储。`settings.js` 提供两端共用的编辑与预览。`charge.js` 提供设置页与实际浮层共用的动效。`adapter.js` 集中维护 ChatGPT 可见控件匹配及发送前验证。`content.js` 管理键盘、输入法和蓄力浮层。
+The hold animation draws on Apple’s [Designing Fluid Interfaces](https://developer.apple.com/videos/play/wwdc2018/803/), Emil Kowalski’s [The Magic of Clip Path](https://emilkowal.ski/ui/the-magic-of-clip-path), and the [web.dev animation guide](https://web.dev/articles/animations-guide).
 
-MIT License。
+[MIT license](LICENSE)

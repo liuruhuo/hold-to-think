@@ -78,7 +78,7 @@
     async function open() {
       guard();
       const button = trigger();
-      if (!enabled(button)) throw new Error('模型菜单暂不可用，草稿已保留。');
+      if (!enabled(button)) throw new Error('The model menu is unavailable. Your draft is still here.');
       if (!menu()) {
         // The native Radix trigger listens to ArrowDown even when click is pointer-only.
         key(button, 'ArrowDown');
@@ -87,41 +87,41 @@
           guard();
           if (!quietMenu() && button.getAttribute('aria-expanded') !== 'true') button.click();
         }
-        return wait(quietMenu, '模型菜单没有打开，草稿已保留。');
+        return wait(quietMenu, 'The model menu didn’t open. Your draft is still here.');
       }
-      return wait(menu, '模型菜单没有打开，草稿已保留。');
+      return wait(menu, 'The model menu didn’t open. Your draft is still here.');
     }
     async function close() {
       const current = menu();
       if (current) {
         key(current.contains(document.activeElement) ? document.activeElement : current, 'Escape');
-        await wait(() => !menu() || trigger()?.getAttribute('aria-expanded') === 'false', '模型菜单未关闭，草稿已保留。');
+        await wait(() => !menu() || trigger()?.getAttribute('aria-expanded') === 'false', 'The model menu didn’t close. Your draft is still here.');
       }
     }
     async function modelList() {
       await open();
       if (!checked().length) {
-        const entry = await wait(listEntry, '找不到模型列表，草稿已保留。');
+        const entry = await wait(listEntry, 'Couldn’t find the model list. Your draft is still here.');
         guard(); entry.click();
       }
-      return wait(() => checked().length === 1 && checked()[0], '无法确认当前选中的模型，草稿已保留。');
+      return wait(() => checked().length === 1 && checked()[0], 'Couldn’t confirm the selected model. Your draft is still here.');
     }
     async function chooseModel() {
       if (keepModel || core.sameLabel(modelLabel(trigger()), stage.model)) return;
       const current = await modelList();
       if (!core.sameLabel(nameOf(current),stage.model)) {
         const options = active(menu(), '[role="menuitemradio"]').filter(row => enabled(row) && core.sameLabel(nameOf(row), stage.model));
-        if (options.length !== 1) throw new Error('当前列表没有可用的 ' + stage.model + '，草稿已保留。');
+        if (options.length !== 1) throw new Error(stage.model + ' is unavailable in this menu. Your draft is still here.');
         guard(); options[0].click();
         await wait(() => core.sameLabel(modelLabel(trigger()),stage.model) || !menu() || power()
-          || checked().some(row => core.sameLabel(nameOf(row),stage.model)), '模型切换未完成，草稿已保留。');
+          || checked().some(row => core.sameLabel(nameOf(row),stage.model)), 'The model switch didn’t finish. Your draft is still here.');
       }
       if (!power()) await close();
     }
     async function choosePower() {
       if (matchesEffort()) return;
       await open();
-      await wait(power, '找不到可用的思考强度滑块，草稿已保留。');
+      await wait(power, 'Couldn’t find the effort slider. Your draft is still here.');
       const levels = chat ? chatEfforts : knownEfforts;
       const rank = value => levels.findIndex(level => core.sameLabel(level, value));
       const requested = rank(target);
@@ -137,21 +137,21 @@
         const bound = slider.getAttribute(forward ? 'aria-valuemax' : 'aria-valuemin');
         if (bound != null && at === Number(bound)) break;
         key(row, forward ? 'ArrowRight' : 'ArrowLeft');
-        await wait(() => !core.sameLabel(effort(trigger(),chat), value), '页面没有确认思考强度变化，草稿已保留。');
+        await wait(() => !core.sameLabel(effort(trigger(),chat), value), 'ChatGPT didn’t confirm the effort change. Your draft is still here.');
       }
-      if (!matchesEffort()) throw new Error('当前模型没有可用的 ' + target + ' 档，草稿已保留。');
+      if (!matchesEffort()) throw new Error(target + ' is unavailable for this model. Your draft is still here.');
     }
     try {
       await chooseModel();
       await choosePower();
       if (!keepModel) {
         const model = modelLabel(trigger()) || nameOf(await modelList());
-        if (!core.sameLabel(model, stage.model)) throw new Error('模型与目标档位不符，草稿已保留。');
+        if (!core.sameLabel(model, stage.model)) throw new Error('The selected model doesn’t match this stage. Your draft is still here.');
       }
       await close();
       guard();
       const finalSurface = surface(editor);
-      if (!matchesEffort() || finalSurface?.name !== initial.name || (!keepModel && finalSurface.model && !core.sameLabel(finalSurface.model, stage.model))) throw new Error('思考档位已变化，草稿已保留。');
+      if (!matchesEffort() || finalSurface?.name !== initial.name || (!keepModel && finalSurface.model && !core.sameLabel(finalSurface.model, stage.model))) throw new Error('The effort changed. Your draft is still here.');
     } finally {
       const remaining = menu();
       if (remaining && openedHere.has(remaining)) key(remaining, 'Escape');

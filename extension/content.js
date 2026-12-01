@@ -3,7 +3,7 @@
   const core = HoldToThink;
   const adapter = HoldToThinkAdapter;
   const usage = HoldToThinkUsage;
-  const tokenFormat = new Intl.NumberFormat('zh-CN', {notation:'compact', maximumFractionDigits:1});
+  const tokenFormat = new Intl.NumberFormat('en-US', {notation:'compact', maximumFractionDigits:1});
   const budgets = {};
   const budgetKeys = Object.values(usage.keys);
   function watchBudgets() {
@@ -161,7 +161,7 @@
     overlay.style.top = `${Math.max(12, rect.top - 215)}px`;
     ui.status.className = 'status';
     ui.estimate.hidden = true;
-    ui.status.textContent = '松开发送 · Esc 取消';
+    ui.status.textContent = 'Release to send · Esc to cancel';
     charge.begin(sound);
     overlay.hidden = false;
   }
@@ -205,12 +205,12 @@
     const stages = stagesFor(surface);
     active = { editor, surface, stages, start: core.inputTime(event), draft, url: location.href };
     show(editor, stages);
-    if (preview) ui.status.textContent = '空输入试按 · 松手预览 · Esc 取消';
+    if (preview) ui.status.textContent = 'Empty draft · Release to preview · Esc to cancel';
     else {
       const hint = usage.budgetHint(budgets);
-      if (hint) ui.status.textContent = hint + ' · 松开发送 · Esc 取消';
+      if (hint) ui.status.textContent = hint + ' · Release to send · Esc to cancel';
     }
-    const draftSize = preview ? '' : '草稿约 ' + tokenFormat.format(usage.inputTokens(draft)) + ' tokens';
+    const draftSize = preview ? '' : 'Draft: about ' + tokenFormat.format(usage.inputTokens(draft)) + ' tokens';
     let shownStage;
     const tick = now => {
       if (!active) return;
@@ -239,7 +239,7 @@
     active = null; cancelAnimationFrame(frame); clearTimeout(fullTimer);
     if (!draft.trim()) {
       const stage = charge.release(elapsed);
-      ui.status.textContent = '试按完成 · ' + stage.effort;
+      ui.status.textContent = 'Preview · ' + stage.effort;
       hide(1200); return;
     }
     hide();

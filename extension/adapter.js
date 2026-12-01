@@ -131,7 +131,7 @@
   }
   async function choose(kind, value, guard) {
     const picker = currentPicker(kind);
-    if (!picker) throw new Error(`找不到${kind === 'model' ? '模型' : '推理强度'}选择器，草稿已保留。`);
+    if (!picker) throw new Error(`Couldn’t find the ${kind === 'model' ? 'model' : 'effort'} selector. Your draft is still here.`);
     if (selectedValue(picker, value)) return;
     const before = new Set(menus());
     guard();
@@ -141,9 +141,9 @@
       const popups = trigger.hasAttribute('aria-controls') || trigger.hasAttribute('aria-owns')
         ? ownedMenus(trigger) : menus().filter(menu => !before.has(menu));
       return matchingOption(popups, value);
-    }, guard, `当前界面未提供 ${value}，请检查档位设置。`);
+    }, guard, `ChatGPT doesn’t offer ${value} here. Check your stage settings.`);
     option.click();
-    await waitFor(() => confirmed(kind, value, option), guard, `无法确认已选中 ${value}，消息已保留。`);
+    await waitFor(() => confirmed(kind, value, option), guard, `Couldn’t confirm the selection of ${value}. Your draft is still here.`);
     return option;
   }
   function displayedLevel(control) {
@@ -169,15 +169,15 @@
         const key = up ? 'ArrowRight' : 'ArrowLeft';
         for (const type of ['keydown','keyup']) slider.dispatchEvent(new KeyboardEvent(type, { key, bubbles:true, cancelable:true }));
       }
-      await waitFor(() => displayedLevel(slider) !== current, guard, '无法确认思考滑块已移动，草稿已保留。');
+      await waitFor(() => displayedLevel(slider) !== current, guard, 'Couldn’t confirm that the effort slider moved. Your draft is still here.');
     }
-    throw new Error('无法确认这个思考档位，草稿已保留。');
+    throw new Error('Couldn’t confirm this effort. Your draft is still here.');
   }
   async function chooseThinking(editor, value, guard) {
     const target = level(value);
     const separate = thinkingControl(editor);
     const trigger = separate || currentPicker('model');
-    const error = '无法确认 Chat 的思考档位，草稿已保留。';
+    const error = 'Couldn’t confirm the Chat effort. Your draft is still here.';
     if (!trigger) throw new Error(error);
     const before = new Set(menus());
     const opener = () => separate ? thinkingControl(editor) : currentPicker('model');
@@ -244,14 +244,14 @@
     const originalDraft = draft(editor);
     const originalURL = location.href;
     const guard = () => {
-      if (signal.aborted) throw new Error('已取消发送。');
-      if (document.hidden || location.href !== originalURL || !editor.isConnected || draft(editor) !== originalDraft) throw new Error('输入内容或对话已变化，请重新按回车。');
+      if (signal.aborted) throw new Error('Send cancelled.');
+      if (document.hidden || location.href !== originalURL || !editor.isConnected || draft(editor) !== originalDraft) throw new Error('The draft or conversation changed. Press Enter again to send.');
     };
     guard();
     const now = surface(editor);
-    if (now.combined !== initialSurface.combined || now.name !== initialSurface.name || (now.name === 'chat' && now.model !== initialSurface.model)) throw new Error('选档界面已变化，请重新按回车。');
+    if (now.combined !== initialSurface.combined || now.name !== initialSurface.name || (now.name === 'chat' && now.model !== initialSurface.model)) throw new Error('The model picker changed. Press Enter again to send.');
     if (stage.usePageSelection) {
-      if (now.model !== initialSurface.model || now.effort !== initialSurface.effort) throw new Error('页面档位已变化，请重新按回车。');
+      if (now.model !== initialSurface.model || now.effort !== initialSurface.effort) throw new Error('The selection changed. Press Enter again to send.');
       return sendVerified();
     }
     if (now.combined) {
@@ -259,7 +259,7 @@
       await HoldToThinkComposerPicker.select(stage, editor, now, guard, (read, message) => waitFor(read, guard, message, signal));
       return sendVerified();
     }
-    if (stage.model === HoldToThink.currentChatModel) throw new Error('无法读回当前 Chat 模型，草稿已保留。');
+    if (stage.model === HoldToThink.currentChatModel) throw new Error('Couldn’t read the current Chat model. Your draft is still here.');
     const modelOption = await choose('model', stage.model, guard);
     const chat = initialSurface.name === 'chat';
     const hasEffort = !chat && normalizeLabel(stage.model) !== 'instant';
@@ -267,15 +267,15 @@
     const effortOption = hasEffort ? await choose('effort', stage.effort, guard) : null;
     guard();
     // Verify both again: changing reasoning may also change the selected model.
-    if (!confirmed('model', stage.model, modelOption)) throw new Error('无法读回目标模型，消息已保留。');
-    if (chat && (!checkThinking.isSelected() || surface(editor).name !== 'chat')) throw new Error('无法读回 Chat 思考档位，消息已保留。');
-    if (hasEffort && !confirmed('effort', stage.effort, effortOption)) throw new Error('无法读回推理强度，消息已保留。');
+    if (!confirmed('model', stage.model, modelOption)) throw new Error('Couldn’t verify the model. Your draft is still here.');
+    if (chat && (!checkThinking.isSelected() || surface(editor).name !== 'chat')) throw new Error('Couldn’t verify the Chat effort. Your draft is still here.');
+    if (hasEffort && !confirmed('effort', stage.effort, effortOption)) throw new Error('Couldn’t verify the reasoning effort. Your draft is still here.');
     sendVerified();
     if (chat && editor.isConnected && location.href === originalURL) checkThinking.dismiss();
     function sendVerified() {
       guard();
       const send = sendButton(editor);
-      if (!send || send.disabled || send.getAttribute('aria-disabled') === 'true') throw new Error('当前消息暂时无法发送，请等待上传或任务完成。');
+      if (!send || send.disabled || send.getAttribute('aria-disabled') === 'true') throw new Error('Send is unavailable. Wait for the current upload or task to finish.');
       send.click();
     }
   }
