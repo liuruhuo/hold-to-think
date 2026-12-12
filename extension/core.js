@@ -2,13 +2,14 @@
   'use strict';
   const storageKey = 'hold-to-think.v1';
   const sol = 'GPT-6.2 Sol';
-  const astra = 'GPT-6.2 Astra';
-  const models = [sol, astra, 'GPT-6.1 Sol', 'GPT-6 Astra', 'GPT-6.1 Terra', 'GPT-6 Luna', 'Instant'];
+  const astra = 'GPT-6.3 Astra';
+  const previousAstra = 'GPT-6.2 Astra';
+  const models = [astra, sol, previousAstra, 'GPT-6.1 Sol', 'GPT-6.1 Terra', 'GPT-6 Astra', 'GPT-6 Sol', 'GPT-6 Luna', 'Instant'];
   const efforts = ['Light', 'Medium', 'High', 'Extra High', 'Max', 'Ultra', 'Default'];
   // A preset advances from Sol to Astra, with ascending effort within each model.
   const curve = [sol, astra].flatMap(model => efforts.slice(0, 6).map(effort => ({ model, effort })));
   // Add intermediate levels before widening the range on either end.
-  const preferred = [1, 11, 9, 2, 10, 8, 3, 4, 7, 5, 0, 6];
+  const preferred = [1, 10, 9, 2, 8, 3, 4, 7, 0, 6, 11, 5];
   const suggestedGap = 110;
   const currentChatModel = 'Current Chat model';
   const chatLevels = ['Instant', 'Medium', 'High', 'Extra High'];
@@ -22,7 +23,7 @@
   })) };
   const defaults = {
     version: 1,
-    presetRevision: 2,
+    presetRevision: 3,
     enabled: true,
     fixedTap: { chat:false, work:false },
     sound: false,
@@ -32,14 +33,15 @@
       { id: 'tap', ms: 0, model: sol, effort: 'Medium' },
       { id: 'high', ms: 270, model: sol, effort: 'High' },
       { id: 'astra', ms: 490, model: astra, effort: 'Extra High' },
-      { id: 'ultra', ms: 730, model: astra, effort: 'Ultra' },
+      { id: 'max', ms: 730, model: astra, effort: 'Max' },
     ],
   };
   const schemes = [
     { name: 'Default', stages: defaults.stages },
     { name: 'Quick switch', levels: [[0, sol, 'Medium'], [220, sol, 'High'], [460, astra, 'Extra High']] },
-    { name: 'Deep reasoning', levels: [[0, sol, 'High'], [300, astra, 'Extra High'], [600, astra, 'Max'], [920, astra, 'Ultra']] },
-    { name: 'Six stages', levels: [[0, sol, 'Medium'], [240, sol, 'High'], [460, sol, 'Extra High'], [680, astra, 'High'], [900, astra, 'Max'], [1140, astra, 'Ultra']] },
+    { name: 'Astra only', levels: [[0, astra, 'Medium'], [270, astra, 'High'], [490, astra, 'Extra High'], [730, astra, 'Max']] },
+    { name: 'Deep reasoning · Ultra', levels: [[0, sol, 'High'], [300, astra, 'Extra High'], [600, astra, 'Max'], [920, astra, 'Ultra']] },
+    { name: 'Six stages · Ultra', levels: [[0, sol, 'Medium'], [240, sol, 'High'], [460, sol, 'Extra High'], [680, astra, 'High'], [900, astra, 'Max'], [1140, astra, 'Ultra']] },
   ].map(({ name, stages, levels }) => ({
     name, stages: stages || levels.map(([ms, model, effort], i) => ({ id: 'level-' + i, ms, model, effort })),
   }));
@@ -105,15 +107,32 @@
     return config;
   }
 
+  // Only migrate complete built-in pairings. Timings may have been tuned by hand.
+  // Explicit JSON imports go through validate() and pin the supplied model versions.
+  function updateSavedPreset(stages) {
+    const preset = schemes.find(({ stages: choices }) =>
+      choices[0].model === sol && choices.length === stages.length && choices.every((choice, i) => {
+        const saved = stages[i];
+        if (choice.id === 'max') return saved.id === 'ultra' && saved.model === previousAstra && saved.effort === 'Ultra';
+        const oldModel = choice.model === astra ? previousAstra : choice.model;
+        return saved.id === choice.id && saved.model === oldModel && saved.effort === choice.effort;
+      }));
+    if (!preset) return stages;
+    return stages.map((stage, i) => ({ ...preset.stages[i], ms: stage.ms }));
+  }
+
   function restore(input) {
     const config = readConfig(input);
     if (input.presetRevision === undefined) {
       for (const stage of config.stages) {
         if (['tap', 'high'].includes(stage.id) && stage.model === 'GPT-6.1 Sol') stage.model = sol;
-        if (['astra', 'ultra'].includes(stage.id) && stage.model === 'GPT-6 Astra') stage.model = astra;
+        if (['astra', 'ultra'].includes(stage.id) && stage.model === 'GPT-6 Astra') stage.model = previousAstra;
       }
     }
 
+    if (input.presetRevision === undefined || input.presetRevision === 2) {
+      config.stages = updateSavedPreset(config.stages);
+    }
     const reserved = new Set(config.stages.map(pairKey));
     if (reserved.size === config.stages.length) return config;
     const ranks = config.stages.map(onCurve);
@@ -171,9 +190,10 @@
   function suggestStage(stages) {
     const ranks = stages.map(onCurve);
     const used = new Set(ranks);
+    const hasUltra = stages.some(stage => sameLabel(stage.effort, 'Ultra'));
     let tight = null;
     for (const rank of preferred) {
-      if (used.has(rank)) continue;
+      if (used.has(rank) || (!hasUltra && curve[rank].effort === 'Ultra')) continue;
       for (let i = 1; i < stages.length; i++) {
         if (ranks[i - 1] >= rank || rank >= ranks[i]) continue;
         const gap = stages[i].ms - stages[i - 1].ms;
@@ -203,7 +223,10 @@
   }
   function progressiveStages(stages) {
     if (stages.length > curve.length) throw new Error(`The preset has ${curve.length} unique pairs. Set additional stages individually.`);
-    const ranks = preferred.slice(0, stages.length).sort((a, b) => a - b);
+    const keepUltra = stages.length > 1 && stages.some(stage => sameLabel(stage.effort, 'Ultra'));
+    const ranks = preferred.slice(0, stages.length);
+    if (keepUltra && !ranks.includes(11)) ranks[1] = 11;
+    ranks.sort((a, b) => a - b);
     return stages.map((stage, index) => ({ ...stage, ...curve[ranks[index]] }));
   }
   function formatTime(ms) {
@@ -233,7 +256,7 @@
     root.webkit?.messageHandlers?.settings?.postMessage(value);
     return value;
   }
-  const api = { storageKey, paletteKey: 'hold-to-think.host-palette', models, efforts, defaults, schemes, chatScheme, chatLevels, chatLevel, currentChatModel, reorderStages, validate, restore, resolveStage, atTime, inputTime, stageIndexAtTime, suggestStage, planAddition, progressiveStages, formatTime, normalizeLabel, sameLabel, modifiedEnter, load, save };
+  const api = { storageKey, paletteKey: 'hold-to-think.host-palette', astra, previousAstra, models, efforts, defaults, schemes, chatScheme, chatLevels, chatLevel, currentChatModel, reorderStages, validate, restore, resolveStage, atTime, inputTime, stageIndexAtTime, suggestStage, planAddition, progressiveStages, formatTime, normalizeLabel, sameLabel, modifiedEnter, load, save };
   root.HoldToThink = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(globalThis);

@@ -13,7 +13,11 @@
     return triggers.length === 1 ? triggers[0] : null;
   }
   function modelLabel(trigger) {
-    return trigger?.querySelector('[data-model-selection-label]')?.textContent.trim() || '';
+    // The current Work picker moves its caption from the trigger to the open menu.
+    const caption = trigger?.querySelector('[data-model-selection-label]');
+    if (caption?.textContent.trim()) return caption.textContent.trim();
+    const header = active(menuFor(trigger), '[data-model-picker-view-toggle] [data-model-selection-label]');
+    return header.length === 1 ? header[0].textContent.trim() : '';
   }
   function surface(editor) {
     const trigger = triggerFor(editor);
@@ -66,7 +70,8 @@
     const nameOf = row => row?.innerText.trim().split(/\r?\n/)[0].trim() || '';
     const matchesEffort = () => core.sameLabel(effort(trigger(),chat), target);
     const power = () => active(menu(), '[role="menuitem"][data-reasoning-slider="true"]').find(enabled);
-    const listEntry = () => active(menu(), '[role="menuitem"]').find(el => /^(select model|选择模型)$/i.test(el.getAttribute('aria-label') || ''));
+    const listEntry = () => active(menu(), '[role="menuitem"]').find(el =>
+      enabled(el) && (el.hasAttribute('data-model-picker-view-toggle') || /^(select model|选择模型)$/i.test(el.getAttribute('aria-label') || '')));
     function quietMenu() {
       const current = menu();
       if (current && !openedHere.has(current)) {
@@ -125,17 +130,22 @@
       const levels = chat ? chatEfforts : knownEfforts;
       const rank = value => levels.findIndex(level => core.sameLabel(level, value));
       const requested = rank(target);
-      for (let i = 0; i < levels.length && !matchesEffort(); i++) {
+      const visited = new Set();
+      while (!matchesEffort()) {
         guard();
         const row = power();
         const slider = row?.querySelector('[role="slider"]');
         const value = effort(trigger(), chat);
         const from = rank(value);
-        if (!row || !slider || from < 0 || requested < 0 || row.querySelector('[data-locked="true"]')) break;
+        if (!row || !slider || from < 0 || requested < 0 || visited.has(from) || row.querySelector('[data-locked="true"]')) break;
+        visited.add(from);
         const forward = requested > from;
         const at = Number(slider.getAttribute('aria-valuenow'));
         const bound = slider.getAttribute(forward ? 'aria-valuemax' : 'aria-valuemin');
-        if (bound != null && at === Number(bound)) break;
+        if (bound != null && at === Number(bound)) {
+          if (forward) throw new Error(`This slider stops at ${value}. Choose a lower stage in Hold to Think. Your draft is still here.`);
+          break;
+        }
         key(row, forward ? 'ArrowRight' : 'ArrowLeft');
         await wait(() => !core.sameLabel(effort(trigger(),chat), value), 'ChatGPT didn’t confirm the effort change. Your draft is still here.');
       }

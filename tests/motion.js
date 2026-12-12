@@ -99,6 +99,38 @@
         assert($('#stage-list').children.length === 4 && $('#effort').value === 'Instant', 'Could not restore daily preset');
       } finally { $('#work-profile').click(); }
     }],
+    ['Custom Astra upgrades preserve timing and support undo without creating duplicate stages', async () => {
+      const rows = () => [...doc.querySelectorAll('.stage-row')].map(row => row.textContent);
+      const models = () => [...doc.querySelectorAll('.stage-model')].map(node => node.textContent);
+      const original = rows();
+      const setModel = (index, value) => {
+        doc.querySelectorAll('.stage-row')[index].click();
+        $('#model').value = value;
+        $('#model').dispatchEvent(new win.Event('change'));
+      };
+      try {
+        setModel(1, 'GPT-6.2 Astra');
+        const previous = rows();
+        assert(!$('#upgrade-astra').hidden, 'Missing upgrade action');
+        $('#upgrade-astra').click();
+        assert(models()[1] === 'GPT-6.3 Astra' && $('#time').value === '80' && $('#effort').value === 'Medium', 'Upgrade changed the time or effort');
+        $('#undo-progressive').click();
+        assert(JSON.stringify(rows()) === JSON.stringify(previous), 'Undo lost the old model');
+        setModel(0, 'GPT-6.3 Astra');
+        $('#effort').value = 'Medium';
+        $('#effort').dispatchEvent(new win.Event('change'));
+        const beforeConflict = rows();
+        $('#upgrade-astra').click();
+        assert($('#error').textContent.includes('already used') && JSON.stringify(rows()) === JSON.stringify(beforeConflict), 'Conflict overwrote a custom choice');
+      } finally {
+        setModel(0, fixture.stages[0].model);
+        $('#effort').value = fixture.stages[0].effort;
+        $('#effort').dispatchEvent(new win.Event('change'));
+        setModel(1, fixture.stages[1].model);
+        $('.stage-row').click();
+      }
+      assert(JSON.stringify(rows()) === JSON.stringify(original), 'Custom choice cleanup failed');
+    }],
     ['Reorder by pointer and keyboard keeps the timeline fixed and updates the tap result', async () => {
       const list = $('#stage-list');
       const handle = id => [...list.querySelectorAll('.order-handle')].find(el => el.dataset.id === id);
@@ -315,9 +347,17 @@
       key('keyup'); assert(state() === 'settled', 'Release did not settle');
       assert($('#preview-effort').textContent === 'Max', 'Tap ignored custom stage');
     }],
-    ['Reached model changes while held, before release', async () => {
-      key('keydown'); await wait(160);
-      assert($('#preview-model').textContent === 'GPT-6.1 Sol' && $('#preview-effort').textContent === 'Medium', 'Live choice is late or wrong');
+    ['A delayed frame shows the stage reached while holding, before release', async () => {
+      const schedule = win.requestAnimationFrame;
+      const queuedAt = win.performance.now();
+      let paint;
+      try {
+        win.requestAnimationFrame = callback => { paint = callback; return 0; };
+        key('keydown');
+        await wait(160);
+      } finally { win.requestAnimationFrame = schedule; }
+      paint(queuedAt);
+      assert($('#preview-model').textContent === 'GPT-6.1 Sol' && $('#preview-effort').textContent === 'Medium', 'Live choice used a stale frame time');
       assert($('#preview-caption').textContent === 'Next · GPT-6 Astra · Ultra', 'Next choice missing');
       assert(doc.querySelectorAll('[data-preview-active=true]').length === 1, 'Current stage is not highlighted');
       key('keyup');

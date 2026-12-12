@@ -94,7 +94,7 @@ test('old eight-slot plateau is repaired on load; explicit duplicates and equiva
   assert.deepEqual(result.stages.map(s => [s.ms, s.id]), stages.map(s => [s.ms, s.id]));
   assert.deepEqual(core.validate(result), result);
   assert.deepEqual(core.restore(result), result);
-  assert.equal(result.stages.at(-1).effort, 'Ultra');
+  assert.equal(result.stages.at(-1).effort, 'Max');
   assert.throws(() => core.validate(saved), /already used/);
   for (const [first, later] of [
     [{model:'GPT-6.2 Sol',effort:'Extra High'}, {model:'6.2-sol',effort:'xhigh'}],
@@ -112,7 +112,7 @@ test('threshold boundaries use the last reached stage, including a tap and overs
       assert.equal(core.atTime(scheme.stages, stage.ms).id, stage.id);
     });
   }
-  assert.equal(core.atTime(stages, 99999).id, 'ultra');
+  assert.equal(core.atTime(stages, 99999).id, 'max');
   const oldTimes = [0, 550, 1250, 2200];
   const saved = { ...core.defaults, stages: stages.map((s,i) => ({ ...s, ms: oldTimes[i] })) };
   assert.deepEqual(core.restore(saved).stages, saved.stages);
@@ -146,6 +146,8 @@ test('sound requires explicit opt-in and survives export and restore', () => {
   assert.equal(core.restore(JSON.parse(JSON.stringify(enabled))).sound, true);
 });
 test('UI labels allow spelling variants without matching another model or effort', () => {
+  assert(core.sameLabel('GPT‑6.3 Astra', 'gpt-6.3-astra'));
+  assert(!core.sameLabel('GPT-6.2 Astra', 'GPT-6.3 Astra'));
   assert(core.sameLabel('6.2 Astra', 'gpt-6.2-astra'));
   assert(!core.sameLabel('GPT-6 Astra', 'GPT-6.2 Astra'));
   assert(!core.sameLabel('6.1 Sol', 'GPT-6.2 Sol'));
@@ -157,6 +159,43 @@ test('UI labels allow spelling variants without matching another model or effort
   assert(!core.sameLabel('GPT', ''));
   assert(!core.sameLabel(undefined, ''));
   assert(!core.sameLabel('Low Gear', 'Light Gear'));
+});
+
+test('6.3 Work presets keep Sol, support Max by default and leave Ultra opt-in', () => {
+  assert.deepEqual(core.defaults.stages.map(s => [s.model, s.effort]), [
+    ['GPT-6.2 Sol', 'Medium'], ['GPT-6.2 Sol', 'High'],
+    ['GPT-6.3 Astra', 'Extra High'], ['GPT-6.3 Astra', 'Max'],
+  ]);
+  assert(core.models.includes('GPT-6.2 Astra'));
+  assert(core.schemes.find(s => s.name === 'Astra only').stages.every(s => s.model === 'GPT-6.3 Astra'));
+  const progressive = core.progressiveStages(core.defaults.stages);
+  assert.deepEqual(progressive, core.defaults.stages);
+  assert.equal(core.progressiveStages(core.schemes.at(-1).stages).at(-1).effort, 'Ultra');
+  for (const preset of core.schemes) {
+    assert.equal(preset.name.includes('Ultra'), preset.stages.some(s => s.effort === 'Ultra'));
+    assert(!preset.stages.some(s => s.model === 'GPT-6.2 Astra'));
+  }
+});
+
+test('stored 6.2 factory presets upgrade once, preserving custom timing, fixed taps, imports and edits', () => {
+  const saved = { ...core.defaults, presetRevision:2, fixedTap:{chat:false,work:true}, stages:[
+    {id:'tap', ms:0, model:'GPT-6.2 Sol', effort:'Medium'},
+    {id:'high', ms:290, model:'GPT-6.2 Sol', effort:'High'},
+    {id:'astra', ms:500, model:'GPT-6.2 Astra', effort:'Extra High'},
+    {id:'ultra', ms:987, model:'GPT-6.2 Astra', effort:'Ultra'},
+  ] };
+  const upgraded = core.restore(saved);
+  assert.deepEqual(upgraded.stages.map(s => s.ms), [0,290,500,987]);
+  assert.deepEqual(upgraded.stages.slice(2).map(s => [s.model,s.effort]), [['GPT-6.3 Astra','Extra High'],['GPT-6.3 Astra','Max']]);
+  assert.deepEqual(upgraded.fixedTap, saved.fixedTap);
+  assert.deepEqual(core.restore(upgraded), upgraded);
+  assert.deepEqual(core.restore(core.validate(saved)).stages, saved.stages);
+  const quick = core.schemes.find(s => s.name === 'Quick switch').stages;
+  const previous = quick.map(s => s.model === 'GPT-6.3 Astra' ? {...s,model:'GPT-6.2 Astra'} : s);
+  assert.deepEqual(core.restore({...saved,stages:previous}).stages, quick);
+  saved.stages[1].effort = 'Max';
+  assert.deepEqual(core.restore(saved).stages, saved.stages);
+  assert.deepEqual(core.restore({...saved,stages:core.reorderStages(saved.stages,3,0)}).stages, core.reorderStages(saved.stages,3,0));
 });
 
 test('saved factory choices upgrade to 6.2 without resetting custom thresholds, effort or model choices', () => {

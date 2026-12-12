@@ -60,6 +60,36 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   }
   const checks = [
+    ['A full Work hold selects 6.3 Max on a five-level slider and reuses the open menu caption', () =>
+      combinedFixture('work', async ({state,key,form,edit}) => {
+        const update = value => changeFixtureConfig({[HoldToThink.storageKey]:{newValue:value}}, 'local');
+        state.maxIndex = 4;
+        update(HoldToThink.defaults);
+        try {
+          edit.focus();
+          key('keydown'); await wait(760); key('keyup'); await wait(100);
+          expect(state.sent.join() === 'GPT-6.3 Astra · Max', 'Wrong 6.3 full hold');
+          expect(state.lists === 1 && !state.inactiveClicks, 'The picker reopened the model list to confirm Power');
+          const before = state.opens;
+          expect((await timedTap(form,key)).synchronous && state.opens === before, 'Tap reopened the picker');
+          expect(state.sent[1] === 'GPT-6.3 Astra · Max', 'Tap did not keep 6.3 Max');
+          key('keydown'); await wait(530); key('keyup'); await wait(100);
+          expect(state.sent[2] === 'GPT-6.3 Astra · Extra High' && state.lists === 1, 'Effort-only switch opened the list');
+        } finally { update(fixtureConfig); }
+      })],
+    ['Ultra is verified against the actual slider before sending a 6.3 draft', () =>
+      combinedFixture('work', async ({state,key,edit}) => {
+        const update = value => changeFixtureConfig({[HoldToThink.storageKey]:{newValue:value}}, 'local');
+        update({...fixtureConfig, stages:[{id:'tap',ms:0,model:'GPT-6.3 Astra',effort:'Ultra'}]});
+        try {
+          state.maxIndex = 4;
+          key('keydown'); key('keyup'); await wait(100);
+          expect(!state.sent.length && edit.innerText === 'Draft', 'An unsupported stage silently submitted at Max');
+          state.maxIndex = 5;
+          key('keydown'); key('keyup'); await wait(100);
+          expect(state.sent.join() === 'GPT-6.3 Astra · Ultra', 'A supported Ultra stage failed');
+        } finally { update(fixtureConfig); }
+      })],
     ['Usage counts only a submitted draft and never includes its text', async () => {
       const before = usageMessages.length;
       key('keydown'); key('keydown',{key:'Escape'}); key('keyup');

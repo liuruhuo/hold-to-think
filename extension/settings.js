@@ -10,7 +10,8 @@
   const editingChat = () => stageKey === 'chatStages';
   const profile = () => editingChat() ? 'chat' : 'work';
   const previewStage = stage => core.resolveStage(stage, {name:profile()}, config.fixedTap[profile()]);
-  const modelChoices = () => editingChat() ? [core.currentChatModel, 'Latest', 'GPT-6.2'] : core.models;
+  const modelChoices = () => editingChat() ? [core.currentChatModel, 'GPT-6.2', 'GPT-6', 'Latest'] : core.models;
+  const usesPreviousAstra = stage => core.sameLabel(stage.model, core.previousAstra);
   const effortChoices = () => editingChat() ? core.chatLevels : core.efforts;
   const chatSchemes = [core.chatScheme, { name:'Plus (3 stages)', stages:core.chatScheme.stages.slice(0, 3) }];
   const schemes = () => editingChat() ? chatSchemes : core.schemes;
@@ -153,6 +154,7 @@
     $('range').value = range / 1000;
     $('enabled').checked = config.enabled;
     $('sound').checked = config.sound;
+    $('upgrade-astra').hidden = editingChat() || !config.stages.some(usesPreviousAstra);
     renderColor();
     renderMarkers(); renderRows(); renderFields(); renderTicks();
     if (focused?.matches('.marker,.stage-row,.order-handle')) {
@@ -336,9 +338,10 @@
     $('try').classList.add('holding');
     $('try').querySelector('span:last-child').textContent = 'Release to select';
     charge.begin(config.sound);
-    function tick(now) {
+    function tick() {
       if (!hold) return;
-      const elapsed = now - hold.start;
+      // A queued frame's timestamp can predate keydown. Read the clock at paint.
+      const elapsed = performance.now() - hold.start;
       const stage = charge.update(elapsed);
       if (stage.id !== activePreviewId) {
         const next = hold.nextById.get(stage.id);
@@ -352,7 +355,7 @@
       }
       if (hold.nextById.get(stage.id)) frame = requestAnimationFrame(tick);
     }
-    tick(performance.now());
+    tick();
   }
   function finishHold(event) {
     if (!hold) return;
@@ -577,6 +580,19 @@
     $('scheme-choices').children[schemeIndex].focus();
   });
   $('scheme-cancel').addEventListener('click', () => $('scheme-dialog').close());
+  $('upgrade-astra').textContent = 'Use ' + core.astra;
+  $('upgrade-astra').title = `Replace ${core.previousAstra} and keep all hold times and effort levels`;
+  $('upgrade-astra').addEventListener('click', () => {
+    const stages = config.stages.map(stage => usesPreviousAstra(stage) ? { ...stage, model:core.astra } : stage);
+    try {
+      core.validate({ ...config, stages });
+    } catch (error) {
+      $('error').textContent = error.message;
+      return;
+    }
+    applyStages(stages, `Switched to ${core.astra}. Hold Enter to try it.`, 'Undo model change');
+    $('try').focus({ preventScroll:true });
+  });
   $('scheme-apply').addEventListener('click', () => {
     const scheme = schemes()[schemeIndex];
     $('scheme-dialog').close();

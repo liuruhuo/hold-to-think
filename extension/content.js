@@ -212,10 +212,10 @@
     }
     const draftSize = preview ? '' : 'Draft: about ' + tokenFormat.format(usage.inputTokens(draft)) + ' tokens';
     let shownStage;
-    const tick = now => {
+    const tick = () => {
       if (!active) return;
       if (!editor.isConnected || location.href !== active.url) { cancel(); return; }
-      const elapsed = Math.max(0, now - active.start);
+      const elapsed = Math.max(0, performance.now() - active.start);
       const stage = charge.update(elapsed);
       if (!preview && stage.id !== shownStage) {
         shownStage = stage.id;
@@ -223,9 +223,9 @@
         ui.estimate.hidden = false;
       }
       if (elapsed < stages.at(-1).ms) frame = requestAnimationFrame(tick);
-      else fullTimer = setTimeout(() => tick(performance.now()), 250);
+      else fullTimer = setTimeout(tick, 250);
     };
-    tick(performance.now());
+    tick();
   }, true);
   document.addEventListener('keyup', async event => {
     if (event.key !== 'Enter' || !suppressEnter) return;
